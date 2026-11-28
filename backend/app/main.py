@@ -72,6 +72,11 @@ def create_app(
 
         async with sessionmaker() as session:
             await ensure_bootstrap_admin(session, app_settings)
+        from app.services.system_settings import ensure_system_settings
+
+        async with sessionmaker() as session:
+            await ensure_system_settings(session)
+            await session.commit()
         from app.core.secrets import SecretCipher
         from app.services.model_gateway import import_legacy_model_key
 

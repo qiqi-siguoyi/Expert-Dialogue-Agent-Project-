@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import current_user
 from app.core.database import get_db
-from app.models import Attachment, Conversation, User
+from app.models import Attachment, Conversation, ConversationUsage, User
 from app.schemas.conversation import (
     ConversationCreate,
     ConversationList,
@@ -19,6 +19,7 @@ from app.services.conversations import (
     encode_cursor,
     require_conversation,
 )
+from app.services.system_settings import ensure_system_settings
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -67,8 +68,15 @@ async def create_conversation(
     user: User = Depends(current_user),
     session: AsyncSession = Depends(get_db),
 ) -> Conversation:
-    conversation = Conversation(user_id=user.id, title=payload.title.strip())
+    global_settings = await ensure_system_settings(session)
+    conversation = Conversation(
+        user_id=user.id,
+        title=payload.title.strip(),
+        token_limit=global_settings.default_conversation_token_limit,
+    )
     session.add(conversation)
+    await session.flush()
+    session.add(ConversationUsage(conversation_id=conversation.id))
     await session.commit()
     await session.refresh(conversation)
     return conversation

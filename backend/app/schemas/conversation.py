@@ -17,6 +17,7 @@ class ConversationRead(BaseModel):
 
     id: uuid.UUID
     title: str
+    token_limit: int
     last_message_at: datetime | None
     created_at: datetime
     updated_at: datetime

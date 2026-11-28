@@ -6,6 +6,7 @@ from app.models.document_chunk import DocumentChunk
 from app.models.message import Message
 from app.models.runtime_config import RuntimeModelConfig
 from app.models.system_settings import SystemSettings
+from app.models.token_usage import ConversationUsage, TokenUsageEvent
 from app.models.user import User
 
 __all__ = [
@@ -13,9 +14,11 @@ __all__ = [
     "AdminAuditLog",
     "Base",
     "Conversation",
+    "ConversationUsage",
     "DocumentChunk",
     "Message",
     "RuntimeModelConfig",
     "SystemSettings",
+    "TokenUsageEvent",
     "User",
 ]
