@@ -62,8 +62,9 @@ $docker = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
 
 ## 模型配置
 
-- 真实模型：设置 `DEEPSEEK_API_KEY`，并保持 `DEEPSEEK_MOCK=false`。
-- 图片理解：`DEEPSEEK_MODEL` 必须是支持图片输入的多模态模型。
+- 系统模型固定为 `4.1flash`，不提供模型选择器。
+- 真实模型：在管理后台保存兼容 OpenAI Chat Completions 的服务地址与 API Key，并保持 `DEEPSEEK_MOCK=false`。首次升级时，已有的 `DEEPSEEK_API_KEY` 会加密导入运行时配置。
+- 图片理解：所配置的 `4.1flash` 服务必须支持图片输入。
 - 视觉限制：默认每轮最多 6 张图片、长边 2048 px、JPEG 质量 85。
 - 扫描 PDF：默认渲染前 6 页，分辨率 160 DPI。
 - 演示与自动化测试：设置 `DEEPSEEK_MOCK=true`，回复固定为“这是本地演示回复。”。

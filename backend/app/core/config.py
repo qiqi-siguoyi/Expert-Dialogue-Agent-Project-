@@ -41,7 +41,6 @@ class Settings(BaseSettings):
     max_upload_mb: int = 20
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
-    deepseek_model: str = "deepseek-chat"
     deepseek_mock: bool = False
     multimodal_enabled: bool = True
     vision_max_images_per_message: int = 6

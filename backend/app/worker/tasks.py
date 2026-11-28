@@ -8,7 +8,11 @@ from app.core.database import create_engine_and_sessionmaker
 from app.core.minio_storage import MinioStorage
 from app.core.secrets import SecretCipher
 from app.services.documents import ingest_attachment
-from app.services.model_gateway import import_legacy_model_key
+from app.services.model_gateway import (
+    FixedModelGateway,
+    import_legacy_model_key,
+    load_runtime_model,
+)
 
 
 async def startup(ctx):
@@ -23,12 +27,22 @@ async def startup(ctx):
             SecretCipher(settings.secret_encryption_key),
             settings,
         )
+
+    async def model_factory():
+        async with sessionmaker() as session:
+            runtime = await load_runtime_model(
+                session,
+                SecretCipher(settings.secret_encryption_key),
+            )
+        return FixedModelGateway(runtime)
+
     ctx.update(
         settings=settings,
         engine=engine,
         sessionmaker=sessionmaker,
         storage=storage,
         redis=redis,
+        model_factory=model_factory,
     )
 
 

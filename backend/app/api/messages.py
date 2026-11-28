@@ -20,7 +20,13 @@ from app.services.chat import (
     utcnow_naive,
 )
 from app.services.conversations import require_conversation
-from app.services.model import ModelNotConfigured, ModelRequestError
+from app.services.model import (
+    ModelAuthFailed,
+    ModelNotConfigured,
+    ModelRequestError,
+    ModelUnavailable,
+)
+from app.services.model_gateway import FIXED_MODEL_NAME
 from app.services.retrieval import (
     Citation,
     citation_to_dict,
@@ -53,7 +59,7 @@ def _stream_response(
     conversation_id: uuid.UUID,
     user_message: Message,
     assistant_message: Message,
-    model_messages: list[dict[str, str]],
+    model_messages: list[dict[str, object]],
     citations: list[Citation],
 ) -> StreamingResponse:
     stream_id = secrets.token_urlsafe(18)
@@ -72,7 +78,7 @@ def _stream_response(
                 "stream_id": stream_id,
                 "user_message_id": str(user_message.id),
                 "assistant_message_id": str(assistant_message.id),
-                "model": settings.deepseek_model,
+                "model": FIXED_MODEL_NAME,
                 "citations": [
                     citation_to_dict(citation) for citation in citations
                 ],
@@ -80,9 +86,10 @@ def _stream_response(
         )
 
         try:
-            async for chunk in request.app.state.model.stream(
+            gateway = await request.app.state.model_factory()
+            async for chunk in gateway.stream(
                 model_messages,
-                settings.deepseek_model,
+                max_tokens=4_000,
             ):
                 if await request.app.state.redis.get(cancel_key):
                     final_status = "stopped"
@@ -102,8 +109,30 @@ def _stream_response(
                 "error",
                 {
                     "code": error_code,
-                    "message": "尚未配置 DeepSeek API Key，请设置后重试。",
+                    "message": "尚未配置模型凭据，请管理员在后台设置后重试。",
                     "retryable": False,
+                },
+            )
+        except ModelAuthFailed:
+            final_status = "failed"
+            error_code = "model_auth_failed"
+            yield encode_sse(
+                "error",
+                {
+                    "code": error_code,
+                    "message": "模型服务认证失败，请管理员检查 API Key。",
+                    "retryable": False,
+                },
+            )
+        except ModelUnavailable:
+            final_status = "failed"
+            error_code = "model_unavailable"
+            yield encode_sse(
+                "error",
+                {
+                    "code": error_code,
+                    "message": "模型服务暂时不可用，请稍后重试。",
+                    "retryable": True,
                 },
             )
         except ModelRequestError:
@@ -138,7 +167,7 @@ def _stream_response(
                 if stored_message is not None:
                     stored_message.content = content
                     stored_message.status = final_status
-                    stored_message.model = settings.deepseek_model
+                    stored_message.model = FIXED_MODEL_NAME
                     stored_message.error_code = error_code
                     usage_payload = dict(usage or {})
                     if citations or usage_payload:
@@ -262,7 +291,7 @@ async def stream_message(
         role="assistant",
         content="",
         status="pending",
-        model=request.app.state.settings.deepseek_model,
+        model=FIXED_MODEL_NAME,
     )
     session.add(assistant_message)
     await session.commit()
@@ -354,7 +383,7 @@ async def regenerate_message(
         role="assistant",
         content="",
         status="pending",
-        model=request.app.state.settings.deepseek_model,
+        model=FIXED_MODEL_NAME,
     )
     session.add(assistant_message)
     await session.commit()

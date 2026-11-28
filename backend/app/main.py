@@ -9,7 +9,8 @@ from app.api.router import api_router, root_health_router
 from app.core.config import Settings, get_settings
 from app.core.database import create_engine_and_sessionmaker
 from app.core.minio_storage import MinioStorage
-from app.services.model import ChatModel, build_model_client
+from app.services.model import ChatModel, MockChatModel
+from app.services.model_gateway import FixedModelGateway, load_runtime_model
 from app.services.storage import DocumentQueue, ObjectStorage
 from app.services.task_queue import ArqDocumentQueue
 
@@ -24,11 +25,12 @@ def create_app(
 ) -> FastAPI:
     app_settings = settings or get_settings()
     app_redis = redis_client
-    app_model = (
-        model_client
-        if model_client is not None
-        else build_model_client(app_settings)
+    mock_model = (
+        MockChatModel()
+        if model_client is None and app_settings.deepseek_mock
+        else None
     )
+    app_model = model_client or mock_model
     app_storage = storage if storage is not None else MinioStorage(app_settings)
 
     @asynccontextmanager
@@ -79,6 +81,18 @@ def create_app(
                 SecretCipher(app_settings.secret_encryption_key),
                 app_settings,
             )
+
+        async def model_factory() -> ChatModel:
+            if app_model is not None:
+                return app_model
+            async with app.state.sessionmaker() as session:
+                runtime = await load_runtime_model(
+                    session,
+                    SecretCipher(app_settings.secret_encryption_key),
+                )
+            return FixedModelGateway(runtime)
+
+        app.state.model_factory = model_factory
         yield
         if redis_client is None:
             await app.state.redis.aclose()
