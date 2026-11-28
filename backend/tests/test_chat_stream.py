@@ -1,12 +1,8 @@
+from tests.helpers import register_and_approve_user
+
+
 def test_stream_persists_messages_and_emits_sse(client):
-    client.post(
-        "/api/auth/register",
-        json={
-            "email": "stream@example.com",
-            "display_name": "Stream",
-            "password": "correct-horse-battery",
-        },
-    )
+    register_and_approve_user(client, "stream@example.com", "Stream")
     conversation_id = client.post("/api/conversations", json={}).json()["id"]
 
     response = client.post(

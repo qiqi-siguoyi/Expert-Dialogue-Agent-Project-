@@ -12,6 +12,7 @@ from reportlab.pdfgen import canvas
 from app.models import Attachment, DocumentChunk
 from app.services.documents import ingest_attachment, searchable_text
 from app.services.retrieval import bm25_rank
+from tests.helpers import register_and_approve_user_async
 
 
 PNG_PIXEL = base64.b64decode(
@@ -35,13 +36,10 @@ async def test_chat_meta_contains_document_citation(
     rag_app,
     rag_client: AsyncClient,
 ):
-    await rag_client.post(
-        "/api/auth/register",
-        json={
-            "email": "rag@example.com",
-            "display_name": "RAG",
-            "password": "correct-horse-battery",
-        },
+    await register_and_approve_user_async(
+        rag_client,
+        "rag@example.com",
+        "RAG",
     )
     conversation_id = (
         await rag_client.post("/api/conversations", json={})
@@ -94,13 +92,10 @@ async def test_chat_prompt_includes_content_beyond_preview(
     rag_app,
     rag_client: AsyncClient,
 ):
-    await rag_client.post(
-        "/api/auth/register",
-        json={
-            "email": "long-document@example.com",
-            "display_name": "Long document",
-            "password": "correct-horse-battery",
-        },
+    await register_and_approve_user_async(
+        rag_client,
+        "long-document@example.com",
+        "Long document",
     )
     conversation_id = (
         await rag_client.post("/api/conversations", json={})
@@ -152,13 +147,10 @@ async def test_chat_sends_ready_image_to_multimodal_model(
     rag_app,
     rag_client: AsyncClient,
 ):
-    await rag_client.post(
-        "/api/auth/register",
-        json={
-            "email": "image-context@example.com",
-            "display_name": "Image context",
-            "password": "correct-horse-battery",
-        },
+    await register_and_approve_user_async(
+        rag_client,
+        "image-context@example.com",
+        "Image context",
     )
     conversation_id = (
         await rag_client.post("/api/conversations", json={})
@@ -209,13 +201,10 @@ async def test_scanned_pdf_is_sent_to_multimodal_model(
     rag_app,
     rag_client: AsyncClient,
 ):
-    await rag_client.post(
-        "/api/auth/register",
-        json={
-            "email": "scanned-pdf@example.com",
-            "display_name": "Scanned PDF",
-            "password": "correct-horse-battery",
-        },
+    await register_and_approve_user_async(
+        rag_client,
+        "scanned-pdf@example.com",
+        "Scanned PDF",
     )
     conversation_id = (
         await rag_client.post("/api/conversations", json={})
@@ -267,13 +256,10 @@ async def test_image_only_docx_is_sent_to_multimodal_model(
     rag_app,
     rag_client: AsyncClient,
 ):
-    await rag_client.post(
-        "/api/auth/register",
-        json={
-            "email": "image-docx@example.com",
-            "display_name": "Image DOCX",
-            "password": "correct-horse-battery",
-        },
+    await register_and_approve_user_async(
+        rag_client,
+        "image-docx@example.com",
+        "Image DOCX",
     )
     conversation_id = (
         await rag_client.post("/api/conversations", json={})

@@ -19,6 +19,9 @@ def test_settings(tmp_path) -> Settings:
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
         redis_url="redis://unused:6379/0",
         session_secret="test-session-secret-at-least-32-bytes",
+        bootstrap_admin_email="root@example.com",
+        bootstrap_admin_password="correct-horse-battery",
+        bootstrap_admin_display_name="Root",
         auto_create_tables=True,
     )
 

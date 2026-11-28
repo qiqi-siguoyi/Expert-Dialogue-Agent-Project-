@@ -1,12 +1,8 @@
+from tests.helpers import register_and_approve_user
+
+
 def test_txt_upload_is_private_and_enqueued(client):
-    client.post(
-        "/api/auth/register",
-        json={
-            "email": "files@example.com",
-            "display_name": "Files",
-            "password": "correct-horse-battery",
-        },
-    )
+    register_and_approve_user(client, "files@example.com", "Files")
     conversation_id = client.post("/api/conversations", json={}).json()["id"]
 
     uploaded = client.post(
@@ -32,14 +28,7 @@ def test_txt_upload_is_private_and_enqueued(client):
 
 
 def test_upload_rejects_unsupported_extension(client):
-    client.post(
-        "/api/auth/register",
-        json={
-            "email": "reject@example.com",
-            "display_name": "Reject",
-            "password": "correct-horse-battery",
-        },
-    )
+    register_and_approve_user(client, "reject@example.com", "Reject")
     conversation_id = client.post("/api/conversations", json={}).json()["id"]
     response = client.post(
         f"/api/conversations/{conversation_id}/attachments",
@@ -49,14 +38,7 @@ def test_upload_rejects_unsupported_extension(client):
 
 
 def test_upload_rejects_corrupt_image(client):
-    client.post(
-        "/api/auth/register",
-        json={
-            "email": "bad-image@example.com",
-            "display_name": "Bad image",
-            "password": "correct-horse-battery",
-        },
-    )
+    register_and_approve_user(client, "bad-image@example.com", "Bad image")
     conversation_id = client.post("/api/conversations", json={}).json()["id"]
     response = client.post(
         f"/api/conversations/{conversation_id}/attachments",

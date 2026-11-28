@@ -1,0 +1,48 @@
+import uuid
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+UserStatus = Literal["pending", "active", "rejected", "disabled"]
+
+
+class RejectUserRequest(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class AdminUserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    email: EmailStr
+    display_name: str
+    role: str
+    status: str
+    status_reason: str | None = None
+    reviewed_by_id: uuid.UUID | None = None
+    reviewed_at: datetime | None = None
+    last_login_at: datetime | None = None
+    created_at: datetime
+
+
+class AdminUserList(BaseModel):
+    items: list[AdminUserRead]
+    next_cursor: str | None = None
+
+
+class AdminAuditRead(BaseModel):
+    id: uuid.UUID
+    actor_id: uuid.UUID | None
+    actor_display_name: str | None
+    action: str
+    target_type: str
+    target_id: uuid.UUID
+    change_summary: dict[str, Any]
+    source_ip: str | None
+    created_at: datetime
+
+
+class AdminAuditList(BaseModel):
+    items: list[AdminAuditRead]
+    next_cursor: str | None = None

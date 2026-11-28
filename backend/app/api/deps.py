@@ -30,3 +30,9 @@ async def current_user(
     ensure_account_active(user)
     request.state.session_id = claims.session_id
     return user
+
+
+async def current_admin(user: User = Depends(current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="需要管理员权限")
+    return user

@@ -1,12 +1,8 @@
+from tests.helpers import register_and_approve_user
+
+
 def test_conversation_crud_and_user_isolation(client):
-    client.post(
-        "/api/auth/register",
-        json={
-            "email": "owner@example.com",
-            "display_name": "Owner",
-            "password": "correct-horse-battery",
-        },
-    )
+    register_and_approve_user(client, "owner@example.com", "Owner")
     created = client.post("/api/conversations", json={})
     assert created.status_code == 201
     conversation_id = created.json()["id"]
@@ -21,13 +17,10 @@ def test_conversation_crud_and_user_isolation(client):
     assert listed.json()["items"][0]["title"] == "周报整理"
 
     client.post("/api/auth/logout")
-    client.post(
-        "/api/auth/register",
-        json={
-            "email": "intruder@example.com",
-            "display_name": "Intruder",
-            "password": "correct-horse-battery",
-        },
+    register_and_approve_user(
+        client,
+        "intruder@example.com",
+        "Intruder",
     )
     assert client.get(f"/api/conversations/{conversation_id}").status_code == 404
     assert client.delete(f"/api/conversations/{conversation_id}").status_code == 404
