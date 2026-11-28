@@ -5,6 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import AppSidebar from "../components/AppSidebar.vue";
 import ChatComposer from "../components/ChatComposer.vue";
+import ConversationQuota from "../components/ConversationQuota.vue";
 import MessageList from "../components/MessageList.vue";
 import SceneryBackdrop from "../components/SceneryBackdrop.vue";
 import SettingsDialog from "../components/SettingsDialog.vue";
@@ -100,6 +101,10 @@ async function attachFile(file: File): Promise<void> {
           <span class="title-status-dot" aria-hidden="true"></span>
           <strong>{{ currentTitle }}</strong>
         </div>
+        <ConversationQuota
+          v-if="chat.current"
+          :conversation-id="chat.current.id"
+        />
         <span class="topbar-brand">
           <Sparkles :size="16" aria-hidden="true" />
           XIAOWEI

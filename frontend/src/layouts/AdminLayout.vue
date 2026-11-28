@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import {
+  BarChart3,
+  Cpu,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquare,
   ScrollText,
   ShieldCheck,
+  SlidersHorizontal,
   UserCheck,
   UsersRound,
   X,
@@ -41,6 +44,21 @@ const links = [
     label: "审计日志",
     to: "/admin/audit",
     icon: ScrollText,
+  },
+  {
+    label: "模型与凭据",
+    to: "/admin/model",
+    icon: Cpu,
+  },
+  {
+    label: "Token 用量",
+    to: "/admin/usage",
+    icon: BarChart3,
+  },
+  {
+    label: "运行参数",
+    to: "/admin/settings",
+    icon: SlidersHorizontal,
   },
 ];
 
@@ -112,7 +130,6 @@ onBeforeUnmount(() => {
       </nav>
 
       <div class="admin-future-links" aria-label="后续模块">
-        <span>模型与用量</span>
         <span>Agent 与资源</span>
       </div>
 

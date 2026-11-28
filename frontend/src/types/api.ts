@@ -39,6 +39,86 @@ export interface AdminAuditList {
   next_cursor: string | null;
 }
 
+export interface ModelConfig {
+  base_url: string;
+  model_name: "4.1flash";
+  context_token_limit: number;
+  api_key_hint: string | null;
+  last_test_status: string;
+}
+
+export interface ModelConfigUpdate {
+  base_url: string;
+  api_key?: string;
+  context_token_limit: number;
+}
+
+export interface ModelTestResult {
+  status: string;
+  message: string;
+}
+
+export interface AdminSystemSettings {
+  default_conversation_token_limit: number;
+  recent_token_budget: number;
+  summary_token_budget: number;
+  output_token_reserve: number;
+  warning_threshold: number;
+  tool_timeout_seconds: number;
+  max_tool_rounds: number;
+}
+
+export interface ConversationUsage {
+  conversation_id: string;
+  token_limit: number;
+  used_input_tokens: number;
+  used_output_tokens: number;
+  used_total_tokens: number;
+  reserved_tokens: number;
+  remaining_tokens: number;
+  revision: number;
+}
+
+export interface UsageBucket {
+  label: string;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  event_count: number;
+}
+
+export interface UsageSummary {
+  days: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  event_count: number;
+  by_day: UsageBucket[];
+  by_user: UsageBucket[];
+  by_agent: UsageBucket[];
+  by_purpose: UsageBucket[];
+}
+
+export interface UsageEvent {
+  id: string;
+  user_id: string;
+  user_name: string;
+  conversation_id: string;
+  agent_id: string | null;
+  purpose: string;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  estimated: boolean;
+  status: string;
+  created_at: string;
+}
+
+export interface UsageEventList {
+  items: UsageEvent[];
+  next_cursor: string | null;
+}
+
 export interface Conversation {
   id: string;
   title: string;

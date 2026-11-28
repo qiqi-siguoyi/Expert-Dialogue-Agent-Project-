@@ -4,6 +4,9 @@ import { useAuthStore } from "../stores/auth";
 import AdminLayout from "../layouts/AdminLayout.vue";
 import AdminAuditView from "../views/AdminAuditView.vue";
 import AdminDashboardView from "../views/AdminDashboardView.vue";
+import AdminModelView from "../views/AdminModelView.vue";
+import AdminSettingsView from "../views/AdminSettingsView.vue";
+import AdminUsageView from "../views/AdminUsageView.vue";
 import AdminUsersView from "../views/AdminUsersView.vue";
 import AuthView from "../views/AuthView.vue";
 import ChatView from "../views/ChatView.vue";
@@ -59,6 +62,21 @@ const router = createRouter({
           path: "audit",
           name: "admin-audit",
           component: AdminAuditView,
+        },
+        {
+          path: "model",
+          name: "admin-model",
+          component: AdminModelView,
+        },
+        {
+          path: "usage",
+          name: "admin-usage",
+          component: AdminUsageView,
+        },
+        {
+          path: "settings",
+          name: "admin-settings",
+          component: AdminSettingsView,
         },
       ],
     },

@@ -3190,9 +3190,264 @@ a:focus-visible {
   line-height: 1.55;
 }
 
+.quota-pill {
+  min-height: 30px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--text-soft);
+  font-size: 9px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.quota-pill-label {
+  color: var(--text-faint);
+}
+
+.quota-track {
+  width: 38px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+}
+
+.quota-track > span {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.quota-pill.warning {
+  border-color: color-mix(in srgb, var(--sun) 55%, var(--border));
+  color: color-mix(in srgb, var(--sun) 42%, var(--text));
+}
+
+.quota-pill.warning .quota-track > span {
+  background: var(--sun);
+}
+
+.quota-pill.critical {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+  color: var(--danger);
+}
+
+.quota-pill.critical .quota-track > span {
+  background: var(--danger);
+}
+
+.fixed-model-badge {
+  min-height: 34px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 680;
+}
+
+.admin-form-card {
+  width: min(100%, 760px);
+  display: grid;
+  gap: 18px;
+  padding: clamp(20px, 3vw, 28px);
+}
+
+.admin-form-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+
+.admin-form-heading h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.admin-form-heading p {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.admin-form-card .field > input,
+.secure-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.admin-form-card .field > input:focus,
+.secure-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.secure-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 11px;
+  color: var(--text-faint);
+}
+
+.secure-input input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.admin-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-form-actions .primary-button,
+.admin-form-actions .secondary-button {
+  min-height: 40px;
+}
+
+.admin-form-note {
+  color: var(--text-faint);
+  font-size: 10px;
+}
+
+.admin-setting-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-inline-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.admin-stat-grid--usage {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.usage-chart-panel,
+.usage-section {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+}
+
+.usage-bars {
+  min-height: 180px;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(4px, 1vw, 10px);
+  padding: 20px 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.usage-bars > p {
+  width: 100%;
+  align-self: center;
+  color: var(--text-faint);
+  font-size: 11px;
+  text-align: center;
+}
+
+.usage-bar {
+  min-width: 4px;
+  max-width: 42px;
+  height: 150px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.usage-bar > span {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 6px 6px 2px 2px;
+  background: color-mix(in srgb, var(--accent) 75%, var(--meadow));
+}
+
+.usage-bar small {
+  color: var(--text-faint);
+  font-size: 8px;
+  white-space: nowrap;
+  rotate: -40deg;
+}
+
+.usage-section .admin-table-wrap {
+  box-shadow: none;
+}
+
+.usage-section .admin-table {
+  min-width: 720px;
+}
+
+.conversation-limit-form {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto minmax(150px, 0.45fr) auto;
+  align-items: end;
+  gap: 9px;
+}
+
+.conversation-limit-form .field > input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.conversation-limit-form .primary-button,
+.conversation-limit-form .secondary-button {
+  min-height: 38px;
+}
+
+.usage-conversation-summary {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
 @media (max-width: 960px) {
   .admin-stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-stat-grid--usage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -3269,6 +3524,26 @@ a:focus-visible {
     flex-direction: column;
     gap: 4px;
   }
+
+  .admin-setting-grid,
+  .admin-stat-grid--usage {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-inline-filters {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-form-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .conversation-limit-form {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 620px) {
@@ -3285,6 +3560,11 @@ a:focus-visible {
 
   .theme-options {
     grid-template-columns: 1fr;
+  }
+
+  .quota-pill-label,
+  .quota-track {
+    display: none;
   }
 }
 

@@ -8,7 +8,12 @@ from app.core.database import create_engine_and_sessionmaker
 from app.core.minio_storage import MinioStorage
 from app.core.secrets import SecretCipher
 from app.services.documents import ingest_attachment
-from app.services.memory import compact_conversation
+from app.services.memory import (
+    compact_conversation,
+    get_or_create_memory,
+    load_recent_messages,
+    needs_compaction,
+)
 from app.services.model_gateway import (
     FixedModelGateway,
     import_legacy_model_key,
@@ -65,11 +70,21 @@ async def process_attachment(ctx, attachment_id: str):
 async def summarize_conversation(ctx, conversation_id: str):
     async with ctx["sessionmaker"]() as session:
         settings = await ensure_system_settings(session)
+        parsed_id = uuid.UUID(conversation_id)
+        memory = await get_or_create_memory(session, parsed_id)
+        messages = await load_recent_messages(session, parsed_id)
+        if not needs_compaction(
+            messages,
+            memory,
+            settings.recent_token_budget or 12_000,
+        ):
+            await session.commit()
+            return memory.revision
         gateway = await ctx["model_factory"]()
         memory = await compact_conversation(
             session,
             gateway,
-            uuid.UUID(conversation_id),
+            parsed_id,
             settings,
         )
         return memory.revision
