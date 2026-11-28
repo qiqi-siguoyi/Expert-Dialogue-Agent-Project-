@@ -8,15 +8,22 @@ from fastapi.responses import JSONResponse
 from app.api.router import api_router, root_health_router
 from app.core.config import Settings, get_settings
 from app.core.database import create_engine_and_sessionmaker
+from app.services.model import ChatModel, build_model_client
 
 
 def create_app(
     settings: Settings | None = None,
     *,
     redis_client: Any | None = None,
+    model_client: ChatModel | None = None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
     app_redis = redis_client
+    app_model = (
+        model_client
+        if model_client is not None
+        else build_model_client(app_settings)
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -26,6 +33,7 @@ def create_app(
         app.state.settings = app_settings
         app.state.engine = engine
         app.state.sessionmaker = sessionmaker
+        app.state.model = app_model
         if app_redis is not None:
             app.state.redis = app_redis
         else:

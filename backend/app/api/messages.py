@@ -1,0 +1,296 @@
+import asyncio
+import secrets
+import uuid
+from collections.abc import AsyncIterator
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import StreamingResponse
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import current_user
+from app.core.database import get_db
+from app.models import Conversation, Message, User
+from app.schemas.message import ChatRequest, MessageList, MessageRead
+from app.services.chat import (
+    build_model_messages,
+    encode_sse,
+    title_from_message,
+    utcnow_naive,
+)
+from app.services.conversations import require_conversation
+from app.services.model import ModelNotConfigured, ModelRequestError
+
+router = APIRouter(prefix="/conversations", tags=["messages"])
+
+
+async def _load_history(
+    session: AsyncSession,
+    conversation_id: uuid.UUID,
+) -> list[Message]:
+    statement = (
+        select(Message)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.status.in_(["completed", "stopped"]),
+        )
+        .order_by(Message.created_at.desc())
+        .limit(20)
+    )
+    return list((await session.scalars(statement)).all())
+
+
+def _stream_response(
+    request,
+    *,
+    conversation_id: uuid.UUID,
+    user_message: Message,
+    assistant_message: Message,
+    model_messages: list[dict[str, str]],
+) -> StreamingResponse:
+    stream_id = secrets.token_urlsafe(18)
+    settings = request.app.state.settings
+    cancel_key = f"chat:cancel:{stream_id}"
+
+    async def event_stream() -> AsyncIterator[str]:
+        content_parts: list[str] = []
+        usage: dict[str, int] | None = None
+        final_status = "completed"
+        error_code: str | None = None
+
+        yield encode_sse(
+            "meta",
+            {
+                "stream_id": stream_id,
+                "user_message_id": str(user_message.id),
+                "assistant_message_id": str(assistant_message.id),
+                "model": settings.deepseek_model,
+                "citations": [],
+            },
+        )
+
+        try:
+            async for chunk in request.app.state.model.stream(
+                model_messages,
+                settings.deepseek_model,
+            ):
+                if await request.app.state.redis.get(cancel_key):
+                    final_status = "stopped"
+                    break
+                if chunk.content:
+                    content_parts.append(chunk.content)
+                    yield encode_sse("delta", {"content": chunk.content})
+                if chunk.usage is not None:
+                    usage = chunk.usage
+        except asyncio.CancelledError:
+            final_status = "stopped"
+            raise
+        except ModelNotConfigured:
+            final_status = "failed"
+            error_code = "model_not_configured"
+            yield encode_sse(
+                "error",
+                {
+                    "code": error_code,
+                    "message": "尚未配置 DeepSeek API Key，请设置后重试。",
+                    "retryable": False,
+                },
+            )
+        except ModelRequestError:
+            final_status = "failed"
+            error_code = "model_unavailable"
+            yield encode_sse(
+                "error",
+                {
+                    "code": error_code,
+                    "message": "模型服务暂时不可用，请稍后重试。",
+                    "retryable": True,
+                },
+            )
+        except Exception:
+            final_status = "failed"
+            error_code = "internal_error"
+            yield encode_sse(
+                "error",
+                {
+                    "code": error_code,
+                    "message": "生成回复时发生错误，请稍后重试。",
+                    "retryable": True,
+                },
+            )
+        finally:
+            content = "".join(content_parts)
+            async with request.app.state.sessionmaker() as session:
+                stored_message = await session.get(Message, assistant_message.id)
+                stored_conversation = await session.get(
+                    Conversation, conversation_id
+                )
+                if stored_message is not None:
+                    stored_message.content = content
+                    stored_message.status = final_status
+                    stored_message.model = settings.deepseek_model
+                    stored_message.error_code = error_code
+                    if usage is not None:
+                        stored_message.usage = usage
+                if stored_conversation is not None:
+                    stored_conversation.last_message_at = utcnow_naive()
+                await session.commit()
+            await request.app.state.redis.delete(cancel_key)
+
+        if final_status != "failed":
+            yield encode_sse(
+                "done",
+                {
+                    "message_id": str(assistant_message.id),
+                    "status": final_status,
+                    "usage": usage,
+                },
+            )
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.get("/{conversation_id}/messages", response_model=MessageList)
+async def list_messages(
+    conversation_id: uuid.UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+) -> MessageList:
+    await require_conversation(session, conversation_id, user.id)
+    statement = (
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.created_at.asc())
+    )
+    items = list((await session.scalars(statement)).all())
+    return MessageList(
+        items=[MessageRead.model_validate(item) for item in items]
+    )
+
+
+@router.post("/{conversation_id}/messages/stream")
+async def stream_message(
+    conversation_id: uuid.UUID,
+    payload: ChatRequest,
+    request: Request,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    conversation = await require_conversation(session, conversation_id, user.id)
+    content = payload.content.strip()
+    if not content:
+        raise HTTPException(status_code=422, detail="消息不能为空")
+
+    user_message = Message(
+        conversation_id=conversation.id,
+        role="user",
+        content=content,
+        status="completed",
+    )
+    session.add(user_message)
+    if conversation.title == "新对话":
+        conversation.title = title_from_message(content)
+    await session.commit()
+    await session.refresh(user_message)
+
+    history = await _load_history(session, conversation.id)
+    model_messages = build_model_messages(history, user_message)
+    assistant_message = Message(
+        conversation_id=conversation.id,
+        role="assistant",
+        content="",
+        status="pending",
+        model=request.app.state.settings.deepseek_model,
+    )
+    session.add(assistant_message)
+    await session.commit()
+    await session.refresh(assistant_message)
+
+    return _stream_response(
+        request,
+        conversation_id=conversation.id,
+        user_message=user_message,
+        assistant_message=assistant_message,
+        model_messages=model_messages,
+    )
+
+
+@router.post("/{conversation_id}/messages/{message_id}/regenerate/stream")
+async def regenerate_message(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    await require_conversation(session, conversation_id, user.id)
+    target = await session.scalar(
+        select(Message).where(
+            Message.id == message_id,
+            Message.conversation_id == conversation_id,
+        )
+    )
+    if target is None:
+        raise HTTPException(status_code=404, detail="消息不存在")
+
+    user_message = target
+    if target.role == "assistant":
+        user_message = await session.scalar(
+            select(Message)
+            .where(
+                Message.conversation_id == conversation_id,
+                Message.role == "user",
+                Message.created_at <= target.created_at,
+            )
+            .order_by(Message.created_at.desc())
+            .limit(1)
+        )
+    if user_message is None:
+        raise HTTPException(status_code=404, detail="找不到可重新生成的用户消息")
+
+    history = await _load_history(session, conversation_id)
+    model_messages = build_model_messages(history, user_message)
+    assistant_message = Message(
+        conversation_id=conversation_id,
+        role="assistant",
+        content="",
+        status="pending",
+        model=request.app.state.settings.deepseek_model,
+    )
+    session.add(assistant_message)
+    await session.commit()
+    await session.refresh(assistant_message)
+    return _stream_response(
+        request,
+        conversation_id=conversation_id,
+        user_message=user_message,
+        assistant_message=assistant_message,
+        model_messages=model_messages,
+    )
+
+
+@router.post(
+    "/{conversation_id}/streams/{stream_id}/cancel",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def cancel_stream(
+    conversation_id: uuid.UUID,
+    stream_id: str,
+    request: Request,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    await require_conversation(session, conversation_id, user.id)
+    await request.app.state.redis.set(
+        f"chat:cancel:{stream_id}",
+        "1",
+        ex=60,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
