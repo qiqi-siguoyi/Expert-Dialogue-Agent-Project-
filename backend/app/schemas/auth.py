@@ -31,4 +31,7 @@ class UserRead(BaseModel):
     id: uuid.UUID
     email: EmailStr
     display_name: str
+    role: str
+    status: str
+    status_reason: str | None = None
     created_at: datetime

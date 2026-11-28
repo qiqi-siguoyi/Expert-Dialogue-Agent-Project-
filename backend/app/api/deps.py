@@ -26,5 +26,19 @@ async def current_user(
     user = await session.get(User, claims.user_id)
     if user is None:
         raise HTTPException(status_code=401, detail="用户不存在")
+    if user.status != "active":
+        code = {
+            "pending": "registration_pending",
+            "rejected": "registration_rejected",
+            "disabled": "account_disabled",
+        }.get(user.status, "account_unavailable")
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": code,
+                "status": user.status,
+                "reason": user.status_reason,
+            },
+        )
     request.state.session_id = claims.session_id
     return user

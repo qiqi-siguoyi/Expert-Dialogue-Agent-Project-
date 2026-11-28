@@ -2,6 +2,9 @@ export interface User {
   id: string;
   email: string;
   display_name: string;
+  role: "user" | "admin";
+  status: "pending" | "active" | "rejected" | "disabled";
+  status_reason: string | null;
   created_at: string;
 }
 
