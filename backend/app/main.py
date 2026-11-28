@@ -1,8 +1,9 @@
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.router import api_router, root_health_router
 from app.core.config import Settings, get_settings
@@ -55,6 +56,15 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def validate_origin(request: Request, call_next):
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            origin = request.headers.get("origin")
+            if origin and origin not in app_settings.cors_origin_list:
+                return JSONResponse(status_code=403, content={"detail": "非法来源"})
+        return await call_next(request)
+
     app.include_router(root_health_router)
     app.include_router(api_router)
     return app
