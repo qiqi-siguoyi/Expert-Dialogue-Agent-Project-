@@ -4,6 +4,8 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import AppSidebar from "../components/AppSidebar.vue";
+import ChatComposer from "../components/ChatComposer.vue";
+import MessageList from "../components/MessageList.vue";
 import WelcomeScreen from "../components/WelcomeScreen.vue";
 import { useAuthStore } from "../stores/auth";
 import { useChatStore } from "../stores/chat";
@@ -43,6 +45,12 @@ watch(
       chat.clearCurrent();
       return;
     }
+    if (
+      chat.current?.id === id &&
+      (chat.messages.length > 0 || chat.isStreaming)
+    ) {
+      return;
+    }
     try {
       await chat.selectConversation(id);
     } catch {
@@ -53,9 +61,11 @@ watch(
 );
 
 async function startSuggestion(prompt: string): Promise<void> {
-  void prompt;
-  const conversation = await chat.createConversation();
-  await router.push(`/c/${conversation.id}`);
+  await chat.sendMessage(prompt);
+}
+
+async function sendMessage(content: string): Promise<void> {
+  await chat.sendMessage(content);
 }
 </script>
 
@@ -87,13 +97,41 @@ async function startSuggestion(prompt: string): Promise<void> {
         </span>
       </header>
 
-      <main class="chat-stage">
+      <main
+        class="chat-stage"
+        :class="{ 'has-messages': chat.messages.length > 0 }"
+      >
+        <MessageList
+          v-if="chat.messages.length > 0 || chat.loadingMessages"
+          :messages="chat.messages"
+          :loading="chat.loadingMessages"
+          @edit="chat.editMessage"
+          @regenerate="chat.regenerateLast"
+        />
         <WelcomeScreen
+          v-else
           :display-name="auth.user?.display_name ?? '你'"
           :suggestions="suggestions"
           @select="startSuggestion"
         />
       </main>
+
+      <div v-if="chat.lastStreamError" class="stream-error" role="alert">
+        <span>{{ chat.lastStreamError }}</span>
+        <button
+          v-if="chat.lastStreamRetryable"
+          type="button"
+          @click="chat.regenerateLast"
+        >
+          重试
+        </button>
+      </div>
+
+      <ChatComposer
+        :is-streaming="chat.isStreaming"
+        @send="sendMessage"
+        @stop="chat.stopStreaming"
+      />
     </section>
   </div>
 </template>
