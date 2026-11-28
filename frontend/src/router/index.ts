@@ -18,6 +18,11 @@ const router = createRouter({
       component: ChatView,
     },
     {
+      path: "/c/:conversationId",
+      name: "conversation",
+      component: ChatView,
+    },
+    {
       path: "/:pathMatch(.*)*",
       redirect: "/",
     },

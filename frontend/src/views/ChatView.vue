@@ -1,51 +1,99 @@
 <script setup lang="ts">
-import { LogOut, Plus, Sparkles } from "lucide-vue-next";
-import { useRouter } from "vue-router";
+import { Menu, Sparkles } from "lucide-vue-next";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
+import AppSidebar from "../components/AppSidebar.vue";
+import WelcomeScreen from "../components/WelcomeScreen.vue";
 import { useAuthStore } from "../stores/auth";
+import { useChatStore } from "../stores/chat";
 
 const auth = useAuthStore();
+const chat = useChatStore();
+const route = useRoute();
 const router = useRouter();
+const mobileSidebarOpen = ref(false);
 
-async function logout(): Promise<void> {
-  await auth.logout();
-  await router.replace("/login");
+const suggestions = [
+  {
+    title: "帮我润色一段文字",
+    description: "让表达更清晰、自然",
+  },
+  {
+    title: "总结一份长文档",
+    description: "提炼结论和关键细节",
+  },
+  {
+    title: "制定今天的计划",
+    description: "按优先级安排下一步",
+  },
+  {
+    title: "解释一个复杂概念",
+    description: "用简单例子逐步说明",
+  },
+];
+
+const currentTitle = computed(() => chat.current?.title ?? "新对话");
+
+watch(
+  () => route.params.conversationId,
+  async (value) => {
+    const id = typeof value === "string" ? value : null;
+    if (!id) {
+      chat.clearCurrent();
+      return;
+    }
+    try {
+      await chat.selectConversation(id);
+    } catch {
+      await router.replace("/");
+    }
+  },
+  { immediate: true },
+);
+
+async function startSuggestion(prompt: string): Promise<void> {
+  void prompt;
+  const conversation = await chat.createConversation();
+  await router.push(`/c/${conversation.id}`);
 }
 </script>
 
 <template>
-  <div class="chat-shell">
-    <header class="temporary-header">
-      <div class="auth-brand compact">
-        <span class="brand-mark" aria-hidden="true">
-          <Sparkles :size="20" :stroke-width="1.8" />
-        </span>
-        <span>Astra Chat</span>
-      </div>
-      <div class="temporary-actions">
-        <button type="button" class="secondary-button" disabled>
-          <Plus :size="17" aria-hidden="true" />
-          新建对话
-        </button>
+  <div class="workspace-shell">
+    <AppSidebar
+      :mobile-open="mobileSidebarOpen"
+      @close="mobileSidebarOpen = false"
+      @created="mobileSidebarOpen = false"
+    />
+
+    <section class="chat-workspace">
+      <header class="chat-topbar">
         <button
           type="button"
-          class="icon-button"
-          aria-label="退出登录"
-          @click="logout"
+          class="icon-button mobile-sidebar-trigger"
+          aria-label="打开侧栏"
+          @click="mobileSidebarOpen = true"
         >
-          <LogOut :size="19" />
+          <Menu :size="20" />
         </button>
-      </div>
-    </header>
-    <main class="temporary-main">
-      <span class="welcome-orb" aria-hidden="true">
-        <Sparkles :size="28" :stroke-width="1.6" />
-      </span>
-      <p class="eyebrow">与 {{ auth.user?.display_name ?? "你" }} 同行</p>
-      <h1>今天有什么可以帮你？</h1>
-      <p class="temporary-copy">
-        对话、连接文件，并将零散信息整理成清晰的下一步。
-      </p>
-    </main>
+        <div class="chat-title">
+          <span class="title-status-dot" aria-hidden="true"></span>
+          <strong>{{ currentTitle }}</strong>
+        </div>
+        <span class="topbar-brand">
+          <Sparkles :size="16" aria-hidden="true" />
+          Astra
+        </span>
+      </header>
+
+      <main class="chat-stage">
+        <WelcomeScreen
+          :display-name="auth.user?.display_name ?? '你'"
+          :suggestions="suggestions"
+          @select="startSuggestion"
+        />
+      </main>
+    </section>
   </div>
 </template>
