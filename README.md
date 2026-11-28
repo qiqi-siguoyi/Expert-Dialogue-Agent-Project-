@@ -69,6 +69,17 @@ $docker = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
 - 演示与自动化测试：设置 `DEEPSEEK_MOCK=true`，回复固定为“这是本地演示回复。”。
 - API Key 只在后端读取，不会发送给浏览器或写入日志。
 
+## 初始管理员
+
+首次部署时可通过 `.env` 中的 `BOOTSTRAP_ADMIN_EMAIL`、`BOOTSTRAP_ADMIN_PASSWORD` 和 `BOOTSTRAP_ADMIN_DISPLAY_NAME` 创建第一个管理员。这些值只在系统中没有任何管理员时生效，不会覆盖或提权已有账号；管理员创建完成后建议从环境中移除初始密码。
+
+也可以在数据库结构已迁移后使用：
+
+```powershell
+cd backend
+..\.venv\Scripts\python.exe -m app.cli create-admin --email admin@example.com --display-name Administrator --password "replace-with-a-strong-password"
+```
+
 ## 文件支持
 
 - 文档：PDF、DOCX、TXT、Markdown

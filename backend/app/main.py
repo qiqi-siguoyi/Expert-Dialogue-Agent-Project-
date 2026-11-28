@@ -66,6 +66,10 @@ def create_app(
 
             async with engine.begin() as connection:
                 await connection.run_sync(Base.metadata.create_all)
+        from app.services.bootstrap import ensure_bootstrap_admin
+
+        async with sessionmaker() as session:
+            await ensure_bootstrap_admin(session, app_settings)
         yield
         if redis_client is None:
             await app.state.redis.aclose()

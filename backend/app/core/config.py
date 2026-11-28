@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 60 * 60 * 24 * 7
     cookie_secure: bool = False
     cors_origins: str = "http://localhost:5173"
+    bootstrap_admin_email: str = ""
+    bootstrap_admin_password: str = ""
+    bootstrap_admin_display_name: str = "Administrator"
     max_upload_mb: int = 20
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
