@@ -1,0 +1,42 @@
+[project]
+name = "agent-web-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "alembic>=1.14,<2",
+  "aiomysql>=0.2.0,<1",
+  "aiosqlite>=0.20,<1",
+  "arq>=0.26,<1",
+  "email-validator>=2.2,<3",
+  "fastapi>=0.115,<1",
+  "httpx>=0.28,<1",
+  "jieba>=0.42.1,<1",
+  "minio>=7.2,<8",
+  "orjson>=3.10,<4",
+  "pwdlib[argon2]>=0.3,<1",
+  "pydantic-settings>=2.7,<3",
+  "pypdf>=5.1,<6",
+  "PyJWT>=2.10,<3",
+  "python-docx>=1.1,<2",
+  "python-multipart>=0.0.20,<1",
+  "redis>=5.2,<6",
+  "sqlalchemy[asyncio]>=2.0.36,<3",
+  "uvicorn[standard]>=0.34,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "fakeredis>=2.26,<3",
+  "pytest>=8.3,<9",
+  "pytest-asyncio>=0.25,<1",
+  "reportlab>=4.2,<5",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
