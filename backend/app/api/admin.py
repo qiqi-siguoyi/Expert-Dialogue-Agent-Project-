@@ -44,7 +44,7 @@ async def get_users(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     session: AsyncSession = Depends(get_db),
 ) -> AdminUserList:
-    users, next_cursor = await list_users(
+    users, next_cursor, total = await list_users(
         session,
         status=status,
         query=query,
@@ -54,6 +54,7 @@ async def get_users(
     return AdminUserList(
         items=[AdminUserRead.model_validate(user) for user in users],
         next_cursor=next_cursor,
+        total=total,
     )
 
 

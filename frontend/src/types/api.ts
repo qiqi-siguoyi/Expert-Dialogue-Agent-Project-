@@ -8,6 +8,37 @@ export interface User {
   created_at: string;
 }
 
+export interface AdminUser extends User {
+  reviewed_by_id: string | null;
+  reviewed_at: string | null;
+  last_login_at: string | null;
+}
+
+export interface AdminUserList {
+  items: AdminUser[];
+  next_cursor: string | null;
+  total: number;
+}
+
+export type UserStatus = User["status"];
+
+export interface AdminAuditLog {
+  id: string;
+  actor_id: string | null;
+  actor_display_name: string | null;
+  action: string;
+  target_type: string;
+  target_id: string;
+  change_summary: Record<string, unknown>;
+  source_ip: string | null;
+  created_at: string;
+}
+
+export interface AdminAuditList {
+  items: AdminAuditLog[];
+  next_cursor: string | null;
+}
+
 export interface Conversation {
   id: string;
   title: string;

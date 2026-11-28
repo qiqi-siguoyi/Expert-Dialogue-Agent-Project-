@@ -1,6 +1,10 @@
 import { createRouter, createWebHistory } from "vue-router";
 
 import { useAuthStore } from "../stores/auth";
+import AdminLayout from "../layouts/AdminLayout.vue";
+import AdminAuditView from "../views/AdminAuditView.vue";
+import AdminDashboardView from "../views/AdminDashboardView.vue";
+import AdminUsersView from "../views/AdminUsersView.vue";
 import AuthView from "../views/AuthView.vue";
 import ChatView from "../views/ChatView.vue";
 import RegistrationStatusView from "../views/RegistrationStatusView.vue";
@@ -31,6 +35,34 @@ const router = createRouter({
       component: ChatView,
     },
     {
+      path: "/admin",
+      component: AdminLayout,
+      meta: { requiresAdmin: true },
+      children: [
+        {
+          path: "",
+          name: "admin-dashboard",
+          component: AdminDashboardView,
+        },
+        {
+          path: "users",
+          name: "admin-users",
+          component: AdminUsersView,
+        },
+        {
+          path: "registrations",
+          name: "admin-registrations",
+          component: AdminUsersView,
+          meta: { initialStatus: "pending" },
+        },
+        {
+          path: "audit",
+          name: "admin-audit",
+          component: AdminAuditView,
+        },
+      ],
+    },
+    {
       path: "/:pathMatch(.*)*",
       redirect: "/",
     },
@@ -48,6 +80,12 @@ router.beforeEach(async (to) => {
   }
   if (!auth.user && !to.meta.public) {
     return { name: "login" };
+  }
+  if (
+    to.matched.some((record) => record.meta.requiresAdmin) &&
+    auth.user?.role !== "admin"
+  ) {
+    return { name: "chat" };
   }
   if (auth.user && to.name === "login") {
     return { name: "chat" };

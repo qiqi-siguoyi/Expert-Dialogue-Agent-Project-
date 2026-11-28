@@ -50,27 +50,33 @@ async def list_users(
     query: str | None,
     cursor: str | None,
     limit: int,
-) -> tuple[list[User], str | None]:
+) -> tuple[list[User], str | None, int]:
     offset = parse_cursor(cursor)
-    statement = select(User)
+    filters = []
     if status:
-        statement = statement.where(User.status == status)
+        filters.append(User.status == status)
     if query and query.strip():
         pattern = f"%{query.strip()}%"
-        statement = statement.where(
+        filters.append(
             or_(
                 User.email.ilike(pattern),
                 User.display_name.ilike(pattern),
             )
         )
+    statement = select(User)
+    count_statement = select(func.count()).select_from(User)
+    if filters:
+        statement = statement.where(*filters)
+        count_statement = count_statement.where(*filters)
     statement = (
         statement.order_by(User.created_at.desc(), User.id.desc())
         .offset(offset)
         .limit(limit + 1)
     )
     users = list((await session.scalars(statement)).all())
+    total = int(await session.scalar(count_statement) or 0)
     next_cursor = str(offset + limit) if len(users) > limit else None
-    return users[:limit], next_cursor
+    return users[:limit], next_cursor, total
 
 
 async def _target_user(

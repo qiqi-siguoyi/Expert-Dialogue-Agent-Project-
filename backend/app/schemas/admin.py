@@ -29,6 +29,7 @@ class AdminUserRead(BaseModel):
 class AdminUserList(BaseModel):
     items: list[AdminUserRead]
     next_cursor: str | None = None
+    total: int = 0
 
 
 class AdminAuditRead(BaseModel):

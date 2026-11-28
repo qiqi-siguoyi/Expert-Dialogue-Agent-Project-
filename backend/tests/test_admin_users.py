@@ -101,6 +101,7 @@ def test_admin_user_filters_and_authorization(client):
         params={"status": "pending", "query": "filter"},
     )
     assert pending.status_code == 200
+    assert pending.json()["total"] == 1
     assert [item["email"] for item in pending.json()["items"]] == [
         "pending-filter@example.com"
     ]

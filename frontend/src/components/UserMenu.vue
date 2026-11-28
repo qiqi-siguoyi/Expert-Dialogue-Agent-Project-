@@ -4,6 +4,7 @@ import {
   MoreHorizontal,
   Moon,
   Settings,
+  ShieldCheck,
   SunMedium,
 } from "lucide-vue-next";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
@@ -48,6 +49,11 @@ function openSettings(): void {
   emit("openSettings");
 }
 
+async function openAdmin(): Promise<void> {
+  open.value = false;
+  await router.push("/admin");
+}
+
 onMounted(() => document.addEventListener("pointerdown", onDocumentPointer));
 onBeforeUnmount(() =>
   document.removeEventListener("pointerdown", onDocumentPointer),
@@ -79,6 +85,15 @@ onBeforeUnmount(() =>
       <button type="button" role="menuitem" @click="openSettings">
         <Settings :size="16" />
         偏好设置
+      </button>
+      <button
+        v-if="auth.user?.role === 'admin'"
+        type="button"
+        role="menuitem"
+        @click="openAdmin"
+      >
+        <ShieldCheck :size="16" />
+        管理后台
       </button>
       <span class="menu-separator"></span>
       <button type="button" role="menuitem" @click="logout">
