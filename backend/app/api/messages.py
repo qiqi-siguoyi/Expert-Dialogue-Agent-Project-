@@ -10,11 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import current_user
 from app.core.database import get_db
-from app.models import Conversation, Message, User
+from app.models import Conversation, Message, SystemSettings, User
 from app.schemas.message import ChatRequest, MessageList, MessageRead
 from app.services.chat import (
     BASE_SYSTEM_PROMPT,
-    build_model_messages,
     encode_sse,
     title_from_message,
     utcnow_naive,
@@ -27,7 +26,15 @@ from app.services.model import (
     ModelUnavailable,
 )
 from app.services.model_gateway import FIXED_MODEL_NAME
-from app.services.memory import estimate_messages_tokens
+from app.services.model_gateway import get_context_token_limit
+from app.services.memory import (
+    build_agent_messages,
+    compact_conversation,
+    estimate_messages_tokens,
+    get_or_create_memory,
+    load_recent_messages,
+    needs_compaction,
+)
 from app.services.retrieval import (
     Citation,
     citation_to_dict,
@@ -40,20 +47,69 @@ from app.services.token_quota import QuotaExceeded, reserve_tokens, settle_token
 router = APIRouter(prefix="/conversations", tags=["messages"])
 
 
-async def _load_history(
+async def _prepare_agent_context(
+    request: Request,
     session: AsyncSession,
-    conversation_id: uuid.UUID,
-) -> list[Message]:
-    statement = (
-        select(Message)
-        .where(
-            Message.conversation_id == conversation_id,
-            Message.status.in_(["completed", "stopped"]),
+    *,
+    conversation: Conversation,
+    user_message: Message,
+    system_prompt: str,
+    current_user_parts: list[dict[str, object]],
+) -> tuple[list[dict[str, object]], SystemSettings, str | None]:
+    global_settings = await ensure_system_settings(session)
+    memory = await get_or_create_memory(session, conversation.id)
+    recent = await load_recent_messages(session, conversation.id)
+    memory_status: str | None = None
+    recent_budget = global_settings.recent_token_budget or 12_000
+
+    if needs_compaction(recent, memory, recent_budget):
+        lock_key = f"conversation-memory-lock:{conversation.id}"
+        acquired = await request.app.state.redis.set(
+            lock_key,
+            "1",
+            nx=True,
+            ex=60,
         )
-        .order_by(Message.created_at.desc())
-        .limit(20)
+        if acquired:
+            try:
+                gateway = await request.app.state.model_factory()
+                memory = await compact_conversation(
+                    session,
+                    gateway,
+                    conversation.id,
+                    global_settings,
+                )
+                memory_status = "compacted"
+            except Exception:
+                memory_status = "summary_unavailable"
+                await session.rollback()
+                memory = await get_or_create_memory(session, conversation.id)
+            finally:
+                await request.app.state.redis.delete(lock_key)
+        else:
+            memory_status = "summary_in_progress"
+
+    recent = await load_recent_messages(session, conversation.id)
+    recent_payload = [
+        {"role": message.role, "content": message.content}
+        for message in recent
+        if message.id != user_message.id
+    ]
+    current_content: str | list[dict[str, object]] = user_message.content
+    if current_user_parts:
+        current_content = [
+            {"type": "text", "text": user_message.content},
+            *current_user_parts,
+        ]
+    max_context = await get_context_token_limit(session)
+    messages = build_agent_messages(
+        summary=memory.summary,
+        recent_messages=recent_payload,
+        current_message={"role": "user", "content": current_content},
+        system_prompt=system_prompt,
+        max_context_tokens=max_context,
     )
-    return list((await session.scalars(statement)).all())
+    return messages, global_settings, memory_status
 
 
 def _stream_response(
@@ -68,6 +124,7 @@ def _stream_response(
     purpose: str,
     estimated_prompt_tokens: int,
     max_output_tokens: int,
+    memory_status: str | None,
 ) -> StreamingResponse:
     stream_id = secrets.token_urlsafe(18)
     settings = request.app.state.settings
@@ -90,6 +147,7 @@ def _stream_response(
                 "citations": [
                     citation_to_dict(citation) for citation in citations
                 ],
+                **({"memory_status": memory_status} if memory_status else {}),
             },
         )
 
@@ -241,6 +299,13 @@ def _stream_response(
                         estimated=estimated,
                         status=final_status,
                     )
+            if final_status == "completed":
+                try:
+                    await request.app.state.document_queue.enqueue_memory(
+                        conversation_id
+                    )
+                except Exception:
+                    pass
             await request.app.state.redis.delete(cancel_key)
 
         if final_status != "failed":
@@ -314,7 +379,6 @@ async def stream_message(
     await session.commit()
     await session.refresh(user_message)
 
-    history = await _load_history(session, conversation.id)
     retrieval = await retrieve_chunks(
         session,
         request.app.state.redis,
@@ -346,13 +410,16 @@ async def stream_message(
         )
         if block
     )
-    model_messages = build_model_messages(
-        history,
-        user_message,
-        system_prompt=system_prompt,
-        current_user_parts=visual.user_parts,
+    model_messages, global_settings, memory_status = (
+        await _prepare_agent_context(
+            request,
+            session,
+            conversation=conversation,
+            user_message=user_message,
+            system_prompt=system_prompt,
+            current_user_parts=visual.user_parts,
+        )
     )
-    global_settings = await ensure_system_settings(session)
     assistant_message = Message(
         conversation_id=conversation.id,
         role="assistant",
@@ -374,7 +441,8 @@ async def stream_message(
         user_id=user.id,
         purpose="chat",
         estimated_prompt_tokens=estimate_messages_tokens(model_messages),
-        max_output_tokens=global_settings.output_token_reserve,
+        max_output_tokens=global_settings.output_token_reserve or 4_000,
+        memory_status=memory_status,
     )
 
 
@@ -411,7 +479,6 @@ async def regenerate_message(
     if user_message is None:
         raise HTTPException(status_code=404, detail="找不到可重新生成的用户消息")
 
-    history = await _load_history(session, conversation_id)
     retrieval = await retrieve_chunks(
         session,
         request.app.state.redis,
@@ -443,13 +510,17 @@ async def regenerate_message(
         )
         if block
     )
-    model_messages = build_model_messages(
-        history,
-        user_message,
-        system_prompt=system_prompt,
-        current_user_parts=visual.user_parts,
+    conversation = await require_conversation(session, conversation_id, user.id)
+    model_messages, global_settings, memory_status = (
+        await _prepare_agent_context(
+            request,
+            session,
+            conversation=conversation,
+            user_message=user_message,
+            system_prompt=system_prompt,
+            current_user_parts=visual.user_parts,
+        )
     )
-    global_settings = await ensure_system_settings(session)
     assistant_message = Message(
         conversation_id=conversation_id,
         role="assistant",
@@ -470,7 +541,8 @@ async def regenerate_message(
         user_id=user.id,
         purpose="regenerate",
         estimated_prompt_tokens=estimate_messages_tokens(model_messages),
-        max_output_tokens=global_settings.output_token_reserve,
+        max_output_tokens=global_settings.output_token_reserve or 4_000,
+        memory_status=memory_status,
     )
 
 

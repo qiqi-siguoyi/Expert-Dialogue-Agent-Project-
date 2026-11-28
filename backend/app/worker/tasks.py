@@ -8,11 +8,13 @@ from app.core.database import create_engine_and_sessionmaker
 from app.core.minio_storage import MinioStorage
 from app.core.secrets import SecretCipher
 from app.services.documents import ingest_attachment
+from app.services.memory import compact_conversation
 from app.services.model_gateway import (
     FixedModelGateway,
     import_legacy_model_key,
     load_runtime_model,
 )
+from app.services.system_settings import ensure_system_settings
 
 
 async def startup(ctx):
@@ -60,8 +62,21 @@ async def process_attachment(ctx, attachment_id: str):
     )
 
 
+async def summarize_conversation(ctx, conversation_id: str):
+    async with ctx["sessionmaker"]() as session:
+        settings = await ensure_system_settings(session)
+        gateway = await ctx["model_factory"]()
+        memory = await compact_conversation(
+            session,
+            gateway,
+            uuid.UUID(conversation_id),
+            settings,
+        )
+        return memory.revision
+
+
 class WorkerSettings:
-    functions = [process_attachment]
+    functions = [process_attachment, summarize_conversation]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

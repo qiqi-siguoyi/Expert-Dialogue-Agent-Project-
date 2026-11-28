@@ -23,6 +23,10 @@ class FakeObjectStorage:
 class FakeDocumentQueue:
     def __init__(self) -> None:
         self.jobs: list[uuid.UUID] = []
+        self.memory_jobs: list[uuid.UUID] = []
 
     async def enqueue(self, attachment_id: uuid.UUID) -> None:
         self.jobs.append(attachment_id)
+
+    async def enqueue_memory(self, conversation_id: uuid.UUID) -> None:
+        self.memory_jobs.append(conversation_id)

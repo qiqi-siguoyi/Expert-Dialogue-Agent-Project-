@@ -40,6 +40,9 @@ class DocumentQueue(Protocol):
     async def enqueue(self, attachment_id: uuid.UUID) -> None:
         pass
 
+    async def enqueue_memory(self, conversation_id: uuid.UUID) -> None:
+        pass
+
 
 def validate_upload(
     filename: str | None,

@@ -88,6 +88,17 @@ async def load_runtime_model(
     )
 
 
+async def get_context_token_limit(session: AsyncSession) -> int:
+    config = await session.scalar(
+        select(RuntimeModelConfig).where(
+            RuntimeModelConfig.singleton_key == "global"
+        )
+    )
+    if config is None or config.context_token_limit <= 0:
+        return 32_000
+    return config.context_token_limit
+
+
 class FixedModelGateway:
     def __init__(
         self,
