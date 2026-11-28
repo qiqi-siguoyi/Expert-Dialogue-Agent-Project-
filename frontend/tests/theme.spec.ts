@@ -14,6 +14,6 @@ describe("theme store", () => {
     const store = useThemeStore();
     store.setTheme("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(localStorage.getItem("astra-theme")).toBe("dark");
+    expect(localStorage.getItem("xiaowei-theme")).toBe("dark");
   });
 });

@@ -1,1 +1,1 @@
-"""Astra Chat backend application."""
+"""XIAOWEI backend application."""

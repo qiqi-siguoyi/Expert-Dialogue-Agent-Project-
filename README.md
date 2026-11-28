@@ -1,10 +1,10 @@
-# Astra Chat
+# XIAOWEI
 
-Astra Chat 是一个可本地部署的多用户对话 Agent Web 应用。它提供流式回复、持久会话历史、文档上传与抽取、基于文档片段的引用回答，以及浅色/深色主题。
+XIAOWEI 是一个可本地部署的多用户对话 Agent Web 应用。它提供流式回复、持久会话历史、文档上传与抽取、基于文档片段的引用回答，以及浅色/深色主题。
 
 ## 界面预览
 
-![Astra Chat 桌面端](docs/screenshots/chat-light-desktop.png)
+![XIAOWEI 桌面端](docs/screenshots/chat-light-desktop.png)
 
 | 深色主题 | 移动端 |
 | --- | --- |

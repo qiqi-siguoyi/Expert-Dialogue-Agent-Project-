@@ -15,7 +15,6 @@ def test_registration_requires_approval(client):
     assert registered.status_code == 201
     assert registered.json()["email"] == "alice@example.com"
     assert registered.json()["status"] == "pending"
-    assert "astra_session" not in client.cookies
     assert "xiaowei_session" not in client.cookies
 
     refused = client.post(

@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_name: str = "Astra Chat"
+    app_name: str = "XIAOWEI"
     environment: str = "development"
     database_url: str = (
         "mysql+aiomysql://agent:agent_password@localhost:3306/agent"
@@ -27,7 +27,7 @@ class Settings(BaseSettings):
         default="development-only-session-secret-change-me",
         min_length=32,
     )
-    session_cookie_name: str = "astra_session"
+    session_cookie_name: str = "xiaowei_session"
     session_ttl_seconds: int = 60 * 60 * 24 * 7
     cookie_secure: bool = False
     cors_origins: str = "http://localhost:5173"

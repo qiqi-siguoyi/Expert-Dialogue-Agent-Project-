@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import AppSidebar from "../components/AppSidebar.vue";
 import ChatComposer from "../components/ChatComposer.vue";
 import MessageList from "../components/MessageList.vue";
+import SceneryBackdrop from "../components/SceneryBackdrop.vue";
 import SettingsDialog from "../components/SettingsDialog.vue";
 import WelcomeScreen from "../components/WelcomeScreen.vue";
 import { useAuthStore } from "../stores/auth";
@@ -77,6 +78,7 @@ async function attachFile(file: File): Promise<void> {
 
 <template>
   <div class="workspace-shell">
+    <SceneryBackdrop variant="chat" />
     <AppSidebar
       :mobile-open="mobileSidebarOpen"
       @close="mobileSidebarOpen = false"
@@ -100,7 +102,7 @@ async function attachFile(file: File): Promise<void> {
         </div>
         <span class="topbar-brand">
           <Sparkles :size="16" aria-hidden="true" />
-          Astra
+          XIAOWEI
         </span>
       </header>
 

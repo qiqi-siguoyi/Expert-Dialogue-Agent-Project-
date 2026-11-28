@@ -4,7 +4,7 @@ import { ref } from "vue";
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
-const storageKey = "astra-theme";
+const storageKey = "xiaowei-theme";
 
 function readMode(): ThemeMode {
   try {

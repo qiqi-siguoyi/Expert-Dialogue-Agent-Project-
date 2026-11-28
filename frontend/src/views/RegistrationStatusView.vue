@@ -5,6 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { ApiError, apiRequest } from "../services/api";
 import type { User } from "../types/api";
+import SceneryBackdrop from "../components/SceneryBackdrop.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -54,6 +55,7 @@ async function submit(): Promise<void> {
 
 <template>
   <main class="auth-shell">
+    <SceneryBackdrop variant="auth" />
     <section class="auth-card" aria-labelledby="registration-status-title">
       <button
         type="button"

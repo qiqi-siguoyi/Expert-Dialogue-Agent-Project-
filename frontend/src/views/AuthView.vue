@@ -13,6 +13,7 @@ import { useRouter } from "vue-router";
 
 import { ApiError } from "../services/api";
 import { useAuthStore } from "../stores/auth";
+import SceneryBackdrop from "../components/SceneryBackdrop.vue";
 
 type Mode = "login" | "register";
 
@@ -103,12 +104,13 @@ function openRegistrationStatus(): void {
 
 <template>
   <main class="auth-shell">
+    <SceneryBackdrop variant="auth" />
     <section class="auth-card" aria-labelledby="auth-title">
       <div class="auth-brand">
         <span class="brand-mark" aria-hidden="true">
           <Sparkles :size="24" :stroke-width="1.8" />
         </span>
-        <span>Astra Chat</span>
+        <span>XIAOWEI</span>
       </div>
 
       <div class="auth-intro">

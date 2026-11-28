@@ -1,23 +1,30 @@
 :root {
   color-scheme: light;
-  --bg: #f7f8fa;
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --surface-muted: #eef1f5;
-  --surface-hover: #e9edf3;
-  --text: #18202c;
-  --text-soft: #5d6777;
-  --text-faint: #8a94a3;
-  --border: #dfe4eb;
-  --border-strong: #cbd2dc;
-  --accent: #3767dd;
-  --accent-hover: #2d58c5;
-  --accent-soft: #eaf0ff;
+  --bg: #f5f3e9;
+  --surface: #fffdf7;
+  --surface-raised: #fffefb;
+  --surface-muted: #edf1e6;
+  --surface-hover: #e5ebda;
+  --text: #213128;
+  --text-soft: #526558;
+  --text-faint: #798a7d;
+  --border: #dfe6d9;
+  --border-strong: #c7d3c2;
+  --accent: #3f7652;
+  --accent-hover: #315f42;
+  --accent-soft: #e6f0e5;
+  --accent-contrast: #ffffff;
   --danger: #b42318;
   --danger-soft: #fff0ee;
-  --focus: #6b8ff0;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 5%);
-  --shadow-md: 0 24px 70px rgb(40 52 74 / 12%);
+  --focus: #65936f;
+  --meadow: #9ec47d;
+  --meadow-deep: #426d4f;
+  --sky: #c9e7f1;
+  --sun: #f2ca72;
+  --blossom: #e8aab3;
+  --cream: #fbf8ee;
+  --shadow-sm: 0 1px 2px rgb(36 55 41 / 6%);
+  --shadow-md: 0 24px 70px rgb(42 61 43 / 13%);
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
@@ -31,22 +38,29 @@
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #11151b;
-    --surface: #171c24;
-    --surface-raised: #1d232d;
-    --surface-muted: #232a35;
-    --surface-hover: #2a323f;
-    --text: #eef2f7;
-    --text-soft: #a9b3c2;
-    --text-faint: #7f8b9d;
-    --border: #2a323e;
-    --border-strong: #394454;
-    --accent: #7f9cf5;
-    --accent-hover: #98aff7;
-    --accent-soft: #202c4e;
+    --bg: #0f1915;
+    --surface: #17251e;
+    --surface-raised: #1c2d24;
+    --surface-muted: #22382c;
+    --surface-hover: #2b4335;
+    --text: #f0f2e8;
+    --text-soft: #b7c5b7;
+    --text-faint: #879b8d;
+    --border: #2b3c31;
+    --border-strong: #405749;
+    --accent: #a6d383;
+    --accent-hover: #bce49b;
+    --accent-soft: #253d2d;
+    --accent-contrast: #112018;
     --danger: #ff8d85;
     --danger-soft: #3a2224;
-    --focus: #91aaf6;
+    --focus: #a8d38b;
+    --meadow: #527759;
+    --meadow-deep: #274735;
+    --sky: #274955;
+    --sun: #c7a95c;
+    --blossom: #9e727a;
+    --cream: #d8d4c2;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 25%);
     --shadow-md: 0 28px 80px rgb(0 0 0 / 35%);
 }
@@ -99,10 +113,10 @@ a:focus-visible {
   place-content: center;
   gap: 20px;
   padding: 40px 20px;
-  background:
-    radial-gradient(circle at 78% 18%, rgb(55 103 221 / 9%), transparent 28%),
-    radial-gradient(circle at 14% 82%, rgb(55 103 221 / 5%), transparent 24%),
-    var(--bg);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: transparent;
 }
 
 .auth-card {
@@ -134,8 +148,8 @@ a:focus-visible {
   place-items: center;
   border-radius: 14px;
   color: #fff;
-  background: linear-gradient(145deg, #517ce2, #2e5bc7);
-  box-shadow: 0 8px 20px rgb(55 103 221 / 22%);
+  background: linear-gradient(145deg, #79a75e, #3f7652);
+  box-shadow: 0 8px 20px rgb(63 118 82 / 22%);
 }
 
 .auth-brand.compact .brand-mark {
@@ -338,8 +352,8 @@ a:focus-visible {
   padding: 0 18px;
   border: 1px solid transparent;
   background: var(--accent);
-  color: #fff;
-  box-shadow: 0 8px 20px rgb(55 103 221 / 18%);
+  color: var(--accent-contrast);
+  box-shadow: 0 8px 20px rgb(63 118 82 / 18%);
   transition:
     background 160ms ease,
     transform 160ms ease,
@@ -348,7 +362,7 @@ a:focus-visible {
 
 .primary-button:hover:not(:disabled) {
   background: var(--accent-hover);
-  box-shadow: 0 10px 24px rgb(55 103 221 / 25%);
+  box-shadow: 0 10px 24px rgb(63 118 82 / 25%);
   transform: translateY(-1px);
 }
 
@@ -479,8 +493,10 @@ a:focus-visible {
 .workspace-shell {
   height: 100dvh;
   display: flex;
+  position: relative;
+  isolation: isolate;
   overflow: hidden;
-  background: var(--bg);
+  background: transparent;
 }
 
 .app-sidebar {
@@ -984,9 +1000,7 @@ a:focus-visible {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(circle at 80% 10%, rgb(55 103 221 / 4%), transparent 28%),
-    var(--bg);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
 }
 
 .chat-topbar {

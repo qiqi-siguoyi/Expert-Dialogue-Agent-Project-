@@ -55,7 +55,8 @@ const deleteMessage = computed(
 );
 
 try {
-  collapsed.value = localStorage.getItem("astra-sidebar-collapsed") === "1";
+  collapsed.value =
+    localStorage.getItem("xiaowei-sidebar-collapsed") === "1";
 } catch {
   collapsed.value = false;
 }
@@ -64,7 +65,7 @@ function toggleCollapsed(): void {
   collapsed.value = !collapsed.value;
   try {
     localStorage.setItem(
-      "astra-sidebar-collapsed",
+      "xiaowei-sidebar-collapsed",
       collapsed.value ? "1" : "0",
     );
   } catch {
@@ -177,7 +178,7 @@ onBeforeUnmount(() => {
         <span class="brand-mark sidebar-mark" aria-hidden="true">
           <Sparkles :size="19" :stroke-width="1.8" />
         </span>
-        <strong>Astra Chat</strong>
+        <strong>XIAOWEI</strong>
       </div>
       <button
         ref="closeButton"

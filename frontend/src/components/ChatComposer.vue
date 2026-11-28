@@ -135,7 +135,7 @@ function onDrop(event: DragEvent): void {
         rows="1"
         maxlength="8000"
         aria-label="向 Agent 提问"
-        placeholder="给 Astra 发送消息…"
+        placeholder="给琦琦发送消息…"
         @input="resize"
         @keydown="onKeydown"
         @compositionstart="composing = true"
@@ -158,7 +158,7 @@ function onDrop(event: DragEvent): void {
     </span>
     <p class="composer-hint">
       Enter 发送 · Shift + Enter 换行
-      <span>Astra 可能会犯错，请核对重要信息</span>
+      <span>琦琦可能会犯错，请核对重要信息</span>
     </p>
   </footer>
 </template>
