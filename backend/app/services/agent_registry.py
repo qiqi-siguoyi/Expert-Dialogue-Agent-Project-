@@ -1,4 +1,6 @@
 import uuid
+from dataclasses import dataclass
+from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -7,11 +9,79 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import (
     Agent,
     AgentAssignment,
+    AgentMcpTool,
+    AgentSkill,
     AgentTool,
     BuiltinTool,
     DEFAULT_AGENT_ID,
+    McpServer,
+    McpTool,
+    Skill,
     User,
 )
+
+
+@dataclass(frozen=True)
+class SkillSnapshot:
+    name: str
+    description: str
+    instructions: str
+
+
+@dataclass(frozen=True)
+class ToolSnapshot:
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+    risk_level: str
+    source: str
+    server_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class AgentSnapshot:
+    agent_id: uuid.UUID
+    name: str
+    system_prompt: str
+    skills: tuple[SkillSnapshot, ...]
+    tools: tuple[ToolSnapshot, ...]
+
+    @property
+    def tool_schemas(self) -> list[dict[str, Any]]:
+        schemas = [
+            {
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.input_schema,
+                },
+            }
+            for tool in self.tools
+        ]
+        if self.skills:
+            schemas.append(
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "load_skill",
+                        "description": "按名称加载已绑定的 Markdown 技能。",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "enum": [
+                                        skill.name for skill in self.skills
+                                    ],
+                                }
+                            },
+                            "required": ["name"],
+                        },
+                    },
+                }
+            )
+        return schemas
 
 
 async def ensure_default_agent(session: AsyncSession) -> Agent:
@@ -97,3 +167,87 @@ async def require_agent_access(
             },
         )
     return agent
+
+
+async def load_agent_snapshot(
+    session: AsyncSession,
+    user: User,
+    agent_id: uuid.UUID,
+) -> AgentSnapshot:
+    agent = await require_agent_access(session, user, agent_id)
+    skills = list(
+        (
+            await session.scalars(
+                select(Skill)
+                .join(AgentSkill, AgentSkill.skill_id == Skill.id)
+                .where(
+                    AgentSkill.agent_id == agent.id,
+                    Skill.is_enabled.is_(True),
+                )
+                .order_by(Skill.name)
+            )
+        ).all()
+    )
+    builtins = list(
+        (
+            await session.scalars(
+                select(BuiltinTool)
+                .join(AgentTool, AgentTool.tool_id == BuiltinTool.id)
+                .where(
+                    AgentTool.agent_id == agent.id,
+                    BuiltinTool.is_enabled.is_(True),
+                )
+                .order_by(BuiltinTool.identifier)
+            )
+        ).all()
+    )
+    mcp_rows = list(
+        (
+            await session.execute(
+                select(McpTool, McpServer)
+                .join(AgentMcpTool, AgentMcpTool.mcp_tool_id == McpTool.id)
+                .join(McpServer, McpServer.id == McpTool.server_id)
+                .where(
+                    AgentMcpTool.agent_id == agent.id,
+                    McpTool.is_enabled.is_(True),
+                    McpServer.is_enabled.is_(True),
+                )
+                .order_by(McpTool.name)
+            )
+        ).all()
+    )
+    tools = [
+        ToolSnapshot(
+            name=tool.identifier,
+            description=tool.description,
+            input_schema=tool.input_schema,
+            risk_level="read_only",
+            source="builtin",
+        )
+        for tool in builtins
+    ]
+    tools.extend(
+        ToolSnapshot(
+            name=tool.name,
+            description=tool.description,
+            input_schema=tool.input_schema,
+            risk_level=tool.risk_level,
+            source="mcp",
+            server_id=server.id,
+        )
+        for tool, server in mcp_rows
+    )
+    return AgentSnapshot(
+        agent_id=agent.id,
+        name=agent.name,
+        system_prompt=agent.system_prompt,
+        skills=tuple(
+            SkillSnapshot(
+                name=skill.name,
+                description=skill.description,
+                instructions=skill.instructions,
+            )
+            for skill in skills
+        ),
+        tools=tuple(tools),
+    )

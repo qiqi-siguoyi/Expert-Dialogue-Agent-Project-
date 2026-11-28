@@ -62,6 +62,14 @@ function failureText(): string {
       return "尚未配置模型密钥。";
     case "model_unavailable":
       return "模型服务暂时不可用。";
+    case "model_auth_failed":
+      return "模型服务认证失败，请联系管理员。";
+    case "conversation_quota_exhausted":
+      return "本会话的 Token 额度已用尽。";
+    case "agent_unavailable":
+      return "当前 Agent 已停用。";
+    case "agent_access_denied":
+      return "当前账号已失去该 Agent 的访问权限。";
     default:
       return "回复生成未完成。";
   }

@@ -33,13 +33,14 @@ export async function apiRequest<T>(
             code?: string;
             status?: string;
             reason?: string | null;
+            message?: string;
           };
     };
     const detail = body.detail;
     const message =
       typeof detail === "string"
         ? detail
-        : "请求失败，请稍后重试";
+        : detail?.message ?? "请求失败，请稍后重试";
     throw new ApiError(
       message,
       response.status,

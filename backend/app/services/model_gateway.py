@@ -18,6 +18,7 @@ from app.services.model import (
     ModelRequestError,
     ModelStreamChunk,
     ModelUnavailable,
+    ToolCall,
 )
 
 FIXED_MODEL_NAME = "4.1flash"
@@ -137,6 +138,7 @@ class FixedModelGateway:
 
         while True:
             try:
+                tool_buffers: dict[int, dict[str, str]] = {}
                 async with httpx.AsyncClient(
                     transport=self.transport,
                     timeout=httpx.Timeout(120.0, connect=10.0),
@@ -181,6 +183,7 @@ class FixedModelGateway:
                                 }
 
                             content = ""
+                            delta_calls: list[dict[str, Any]] = []
                             choices = item.get("choices")
                             if isinstance(choices, list) and choices:
                                 choice = choices[0]
@@ -190,6 +193,32 @@ class FixedModelGateway:
                                         value = delta.get("content")
                                         if isinstance(value, str):
                                             content = value
+                                        raw_calls = delta.get("tool_calls")
+                                        if isinstance(raw_calls, list):
+                                            delta_calls = [
+                                                call
+                                                for call in raw_calls
+                                                if isinstance(call, dict)
+                                            ]
+                            for call in delta_calls:
+                                index = call.get("index", len(tool_buffers))
+                                if not isinstance(index, int):
+                                    continue
+                                buffer = tool_buffers.setdefault(
+                                    index,
+                                    {"id": "", "name": "", "arguments": ""},
+                                )
+                                call_id = call.get("id")
+                                if isinstance(call_id, str):
+                                    buffer["id"] += call_id
+                                function = call.get("function")
+                                if isinstance(function, dict):
+                                    name = function.get("name")
+                                    if isinstance(name, str):
+                                        buffer["name"] += name
+                                    arguments = function.get("arguments")
+                                    if isinstance(arguments, str):
+                                        buffer["arguments"] += arguments
 
                             if content:
                                 yielded_content = True
@@ -199,7 +228,18 @@ class FixedModelGateway:
                                     usage=parsed_usage,
                                 )
 
-                if not yielded_content:
+                tool_calls = [
+                    ToolCall(
+                        id=buffer["id"] or f"tool-call-{index}",
+                        name=buffer["name"],
+                        arguments=buffer["arguments"] or "{}",
+                    )
+                    for index, buffer in sorted(tool_buffers.items())
+                    if buffer["name"]
+                ]
+                if tool_calls:
+                    yield ModelStreamChunk(tool_calls=tool_calls)
+                if not yielded_content and not tool_calls:
                     raise ModelRequestError("模型未返回有效内容")
                 return
             except (ModelRequestError, ModelAuthFailed, ModelUnavailable):

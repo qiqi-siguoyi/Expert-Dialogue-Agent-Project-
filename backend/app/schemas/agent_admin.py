@@ -9,6 +9,9 @@ class AgentCreate(BaseModel):
     description: str = Field(default="", max_length=2000)
     system_prompt: str = Field(min_length=1, max_length=20000)
     is_enabled: bool = True
+    skill_ids: list[uuid.UUID] = Field(default_factory=list)
+    tool_ids: list[uuid.UUID] = Field(default_factory=list)
+    mcp_tool_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
 class AgentUpdate(BaseModel):
@@ -20,6 +23,9 @@ class AgentUpdate(BaseModel):
         max_length=20000,
     )
     is_enabled: bool | None = None
+    skill_ids: list[uuid.UUID] | None = None
+    tool_ids: list[uuid.UUID] | None = None
+    mcp_tool_ids: list[uuid.UUID] | None = None
 
 
 class AdminAgentRead(BaseModel):
@@ -115,3 +121,9 @@ class McpServerRead(BaseModel):
 class McpToolUpdate(BaseModel):
     risk_level: str | None = None
     is_enabled: bool | None = None
+
+
+class McpTestResult(BaseModel):
+    status: str
+    message: str
+    tools_found: int = 0

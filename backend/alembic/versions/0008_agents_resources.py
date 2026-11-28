@@ -301,11 +301,18 @@ def upgrade() -> None:
     )
     op.add_column("conversations", sa.Column("agent_id", sa.Uuid(), nullable=True))
     op.execute(
-        sa.text("UPDATE conversations SET agent_id = :agent_id").bindparams(
-            agent_id=DEFAULT_AGENT_ID
+        sa.text(
+            "UPDATE conversations "
+            "SET agent_id = '00000000000000000000000000000041' "
+            "WHERE agent_id IS NULL"
         )
     )
-    op.alter_column("conversations", "agent_id", nullable=False)
+    op.alter_column(
+        "conversations",
+        "agent_id",
+        existing_type=sa.Uuid(),
+        nullable=False,
+    )
     op.create_foreign_key(
         "fk_conversations_agent_id",
         "conversations",

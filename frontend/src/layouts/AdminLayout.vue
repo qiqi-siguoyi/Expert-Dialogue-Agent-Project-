@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import {
+  BookOpen,
+  Bot,
   BarChart3,
+  Cable,
   Cpu,
   LayoutDashboard,
   LogOut,
@@ -11,6 +14,7 @@ import {
   SlidersHorizontal,
   UserCheck,
   UsersRound,
+  Wrench,
   X,
 } from "lucide-vue-next";
 import { onBeforeUnmount, ref, watch } from "vue";
@@ -59,6 +63,26 @@ const links = [
     label: "运行参数",
     to: "/admin/settings",
     icon: SlidersHorizontal,
+  },
+  {
+    label: "Agent 注册表",
+    to: "/admin/agents",
+    icon: Bot,
+  },
+  {
+    label: "内置工具",
+    to: "/admin/tools",
+    icon: Wrench,
+  },
+  {
+    label: "Markdown 技能",
+    to: "/admin/skills",
+    icon: BookOpen,
+  },
+  {
+    label: "MCP 服务",
+    to: "/admin/mcp",
+    icon: Cable,
   },
 ];
 
@@ -128,10 +152,6 @@ onBeforeUnmount(() => {
           <span>{{ link.label }}</span>
         </RouterLink>
       </nav>
-
-      <div class="admin-future-links" aria-label="后续模块">
-        <span>Agent 与资源</span>
-      </div>
 
       <footer class="admin-sidebar-footer">
         <div class="admin-account">

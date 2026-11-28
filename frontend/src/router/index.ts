@@ -3,9 +3,13 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 import AdminLayout from "../layouts/AdminLayout.vue";
 import AdminAuditView from "../views/AdminAuditView.vue";
+import AdminAgentsView from "../views/AdminAgentsView.vue";
 import AdminDashboardView from "../views/AdminDashboardView.vue";
+import AdminMcpView from "../views/AdminMcpView.vue";
 import AdminModelView from "../views/AdminModelView.vue";
 import AdminSettingsView from "../views/AdminSettingsView.vue";
+import AdminSkillsView from "../views/AdminSkillsView.vue";
+import AdminToolsView from "../views/AdminToolsView.vue";
 import AdminUsageView from "../views/AdminUsageView.vue";
 import AdminUsersView from "../views/AdminUsersView.vue";
 import AuthView from "../views/AuthView.vue";
@@ -77,6 +81,26 @@ const router = createRouter({
           path: "settings",
           name: "admin-settings",
           component: AdminSettingsView,
+        },
+        {
+          path: "agents",
+          name: "admin-agents",
+          component: AdminAgentsView,
+        },
+        {
+          path: "tools",
+          name: "admin-tools",
+          component: AdminToolsView,
+        },
+        {
+          path: "skills",
+          name: "admin-skills",
+          component: AdminSkillsView,
+        },
+        {
+          path: "mcp",
+          name: "admin-mcp",
+          component: AdminMcpView,
         },
       ],
     },

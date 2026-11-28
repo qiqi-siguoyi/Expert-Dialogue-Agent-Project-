@@ -1,5 +1,5 @@
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 
@@ -20,9 +20,17 @@ class ModelUnavailable(ModelRequestError):
 
 
 @dataclass
+class ToolCall:
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass
 class ModelStreamChunk:
     content: str = ""
     usage: dict[str, int] | None = None
+    tool_calls: list[ToolCall] = field(default_factory=list)
 
 
 class ChatModel(Protocol):

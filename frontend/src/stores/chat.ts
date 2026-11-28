@@ -12,6 +12,8 @@ import type {
   StreamDone,
   StreamError,
   StreamMeta,
+  ToolActivity,
+  ToolConfirmation,
 } from "../types/api";
 import { useAuthStore } from "./auth";
 import { useToastStore } from "./toast";
@@ -76,8 +78,11 @@ export const useChatStore = defineStore("chat", () => {
   const streamingAssistantId = ref<string | null>(null);
   const lastStreamError = ref("");
   const lastStreamRetryable = ref(false);
+  const agentUnavailableReason = ref("");
   const attachments = ref<Attachment[]>([]);
   const activeAttachmentIds = ref<string[]>([]);
+  const toolActivities = ref<ToolActivity[]>([]);
+  const toolConfirmation = ref<ToolConfirmation | null>(null);
   const activeAttachments = computed(() =>
     attachments.value.filter((attachment) =>
       activeAttachmentIds.value.includes(attachment.id),
@@ -185,6 +190,9 @@ export const useChatStore = defineStore("chat", () => {
     stopAttachmentPolling();
     attachments.value = [];
     activeAttachmentIds.value = [];
+    toolActivities.value = [];
+    toolConfirmation.value = null;
+    agentUnavailableReason.value = "";
     let conversation =
       conversations.value.find((item) => item.id === id) ?? null;
     loadingMessages.value = true;
@@ -219,6 +227,9 @@ export const useChatStore = defineStore("chat", () => {
     isStreaming.value = true;
     lastStreamError.value = "";
     lastStreamRetryable.value = false;
+    toolActivities.value = [];
+    toolConfirmation.value = null;
+    agentUnavailableReason.value = "";
     streamingAssistantId.value = temporaryAssistantId;
     try {
       await streamChat(
@@ -263,6 +274,27 @@ export const useChatStore = defineStore("chat", () => {
               );
             }
           },
+          onToolStarted(payload: ToolActivity) {
+            toolActivities.value.push(payload);
+          },
+          onToolFinished(payload: ToolActivity) {
+            const index = toolActivities.value.findIndex(
+              (activity) =>
+                activity.call_id === payload.call_id ||
+                activity.tool_name === payload.tool_name,
+            );
+            if (index >= 0) {
+              toolActivities.value[index] = {
+                ...toolActivities.value[index],
+                ...payload,
+              };
+            } else {
+              toolActivities.value.push(payload);
+            }
+          },
+          onToolConfirmationRequired(payload: ToolConfirmation) {
+            toolConfirmation.value = payload;
+          },
         },
         controller.signal,
       );
@@ -272,6 +304,21 @@ export const useChatStore = defineStore("chat", () => {
         if (activeId) {
           const assistant = messageById(activeId);
           if (assistant) assistant.status = "stopped";
+        }
+      } else if (
+        error instanceof ApiError &&
+        ["agent_unavailable", "agent_access_denied"].includes(
+          error.code ?? "",
+        )
+      ) {
+        agentUnavailableReason.value = error.message;
+        if (activeId) {
+          markAssistantFailed(
+            activeId,
+            error.code ?? "agent_unavailable",
+            error.message,
+            false,
+          );
         }
       } else if (!(await handleUnauthorized(error))) {
         if (activeId) {
@@ -367,6 +414,21 @@ export const useChatStore = defineStore("chat", () => {
     }
     isStreaming.value = false;
     streamingAssistantId.value = null;
+  }
+
+  async function respondToolConfirmation(approved: boolean): Promise<void> {
+    const conversation = current.value;
+    const pending = toolConfirmation.value;
+    if (!conversation || !pending) return;
+    toolConfirmation.value = null;
+    await apiRequest<{ approved: boolean }>(
+      `/api/conversations/${conversation.id}`
+        + `/tool-confirmations/${pending.confirmation_id}`,
+      {
+        method: "POST",
+        body: JSON.stringify({ approved }),
+      },
+    );
   }
 
   async function regenerateLast(): Promise<void> {
@@ -593,6 +655,9 @@ export const useChatStore = defineStore("chat", () => {
     stopAttachmentPolling();
     attachments.value = [];
     activeAttachmentIds.value = [];
+    toolActivities.value = [];
+    toolConfirmation.value = null;
+    agentUnavailableReason.value = "";
     current.value = null;
     messages.value = [];
   }
@@ -617,12 +682,16 @@ export const useChatStore = defineStore("chat", () => {
     streamingAssistantId,
     lastStreamError,
     lastStreamRetryable,
+    agentUnavailableReason,
     sendMessage,
     stopStreaming,
+    respondToolConfirmation,
     regenerateLast,
     editMessage,
     attachments,
     activeAttachments,
+    toolActivities,
+    toolConfirmation,
     uploadingCount,
     uploadAttachment,
     loadAttachments,

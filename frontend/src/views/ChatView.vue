@@ -9,6 +9,8 @@ import ConversationQuota from "../components/ConversationQuota.vue";
 import MessageList from "../components/MessageList.vue";
 import SceneryBackdrop from "../components/SceneryBackdrop.vue";
 import SettingsDialog from "../components/SettingsDialog.vue";
+import ToolActivity from "../components/ToolActivity.vue";
+import ToolConfirmationDialog from "../components/ToolConfirmationDialog.vue";
 import WelcomeScreen from "../components/WelcomeScreen.vue";
 import { useAuthStore } from "../stores/auth";
 import { useAgentStore } from "../stores/agents";
@@ -42,6 +44,11 @@ const suggestions = [
 ];
 
 const currentTitle = computed(() => chat.current?.title ?? "新对话");
+const currentAgentName = computed(
+  () =>
+    agents.items.find((agent) => agent.id === chat.current?.agent_id)?.name ??
+    "琦琦",
+);
 
 watch(
   () => route.params.conversationId,
@@ -115,7 +122,7 @@ async function attachFile(file: File): Promise<void> {
         />
         <span class="topbar-brand">
           <Sparkles :size="16" aria-hidden="true" />
-          XIAOWEI
+          {{ currentAgentName }}
         </span>
       </header>
 
@@ -149,7 +156,23 @@ async function attachFile(file: File): Promise<void> {
         </button>
       </div>
 
+      <ToolActivity
+        v-if="chat.toolActivities.length"
+        :activities="chat.toolActivities"
+      />
+
+      <div
+        v-if="chat.agentUnavailableReason"
+        class="agent-unavailable-notice"
+        role="status"
+      >
+        <strong>当前 Agent 不可用</strong>
+        <span>{{ chat.agentUnavailableReason }}</span>
+        <small>消息历史仍可查看，请由管理员重新启用或恢复授权。</small>
+      </div>
+
       <ChatComposer
+        v-if="!chat.agentUnavailableReason"
         :is-streaming="chat.isStreaming"
         :attachments="chat.activeAttachments"
         :uploading-count="chat.uploadingCount"
@@ -162,6 +185,11 @@ async function attachFile(file: File): Promise<void> {
     <SettingsDialog
       :open="settingsOpen"
       @close="settingsOpen = false"
+    />
+    <ToolConfirmationDialog
+      :confirmation="chat.toolConfirmation"
+      @approve="chat.respondToolConfirmation(true)"
+      @deny="chat.respondToolConfirmation(false)"
     />
   </div>
 </template>

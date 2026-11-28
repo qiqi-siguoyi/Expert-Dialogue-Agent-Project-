@@ -1,10 +1,10 @@
 # XIAOWEI
 
-XIAOWEI 是一个可本地部署的多用户对话 Agent Web 应用。它提供流式回复、持久会话历史、文档上传与抽取、基于文档片段的引用回答，以及浅色/深色主题。
+XIAOWEI 是一个可本地部署的多用户专家 Agent 平台。它提供注册审批、管理员运营后台、固定 4.1flash 模型网关、会话 Token 额度、滚动记忆、文档与图片问答、专家 Agent、Markdown 技能、内置工具、远程 MCP 工具以及浅色/深色草原主题。
 
 ## 界面预览
 
-![XIAOWEI 桌面端](docs/screenshots/chat-light-desktop.png)
+![XIAOWEI 登录界面](docs/screenshots/xiaowei-auth-light.png)
 
 | 深色主题 | 移动端 |
 | --- | --- |
@@ -82,6 +82,16 @@ cd backend
 ```
 
 部署时必须设置 `SECRET_ENCRYPTION_KEY`（至少 32 个随机字符）。模型 API Key 使用 AES-GCM 加密后写入数据库；如果之后更换该主密钥，已有凭据将无法解密，需要由管理员重新保存。
+
+## Agent、技能与 MCP
+
+- 默认 Agent “琦琦”对所有启用用户开放，不能删除、改名或停用。
+- 管理员可创建专家 Agent，并向已启用用户分配访问权限。
+- Agent 修改不保留版本，保存后会影响该 Agent 所有后续消息；会话绑定的 Agent 在创建后不可更改。
+- 技能是 Markdown 指令，通过 `load_skill` 按需加载。
+- 内置工具只来自服务端白名单；`document_search` 仅检索当前会话的已索引附件。
+- MCP 仅支持远程 Streamable HTTP。生产环境应使用 HTTPS；`MCP_ALLOW_PRIVATE_TARGETS=false` 会阻断回环、私网、链路本地和云元数据地址。
+- MCP 工具默认按“副作用”处理，必须由用户在 5 分钟内明确批准后才会执行一次。管理员可将已知只读工具改为 `read_only`。
 
 ## 文件支持
 

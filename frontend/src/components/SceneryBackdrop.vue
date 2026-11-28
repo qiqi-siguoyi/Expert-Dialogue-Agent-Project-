@@ -200,27 +200,6 @@ defineProps<{ variant: "auth" | "chat" | "admin" }>();
   opacity: 0.34;
 }
 
-:global(:root[data-theme="dark"]) .scenery-backdrop {
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--sky) 46%, var(--bg)) 0%,
-      var(--bg) 68%
-    );
-}
-
-:global(:root[data-theme="dark"]) .scenery-cloud {
-  background: color-mix(in srgb, var(--cream) 34%, var(--surface));
-  opacity: 0.18;
-}
-
-:global(:root[data-theme="dark"]) .scenery-sun {
-  background: color-mix(in srgb, var(--sun) 62%, var(--surface));
-  box-shadow:
-    0 0 0 18px color-mix(in srgb, var(--sun) 7%, transparent),
-    0 0 70px color-mix(in srgb, var(--sun) 15%, transparent);
-}
-
 @keyframes cloud-drift {
   from {
     transform: translateX(-12px);

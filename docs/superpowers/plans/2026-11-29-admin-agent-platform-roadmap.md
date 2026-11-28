@@ -10,6 +10,15 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-29-admin-and-agent-platform-design.md`
 
+## Implementation Status
+
+- [x] Phase 1 delivered: identity, approval, administrator management, audit and XIAOWEI visual foundation.
+- [x] Phase 2 delivered: fixed `4.1flash`, encrypted credentials, Token quota, ledger, usage views and rolling memory.
+- [x] Phase 3 delivered: Agent registry, assignments, Markdown skills, built-in tools, remote MCP and side-effect confirmation.
+- [x] Backend and frontend verification passed on 2026-11-29.
+- [x] MySQL migrations were validated from an empty temporary database through revision `0009_tool_invocations`.
+- [x] Playwright passed 8 Chromium scenarios against the Compose stack.
+
 ## Global Constraints
 
 - Product name is `XIAOWEI`; the system default Agent name is `琦琦`, which cannot be deleted or renamed.
@@ -94,37 +103,37 @@ Exit gate:
 
 ## Cross-Plan Verification
 
-- [ ] **Run backend tests**
+- [x] **Run backend tests**
 
 Run: `.\.venv\Scripts\python.exe -m pytest backend/tests -v`
 
 Expected: all tests pass.
 
-- [ ] **Run frontend unit tests**
+- [x] **Run frontend unit tests**
 
 Run: `npm test --prefix frontend`
 
 Expected: all Vitest suites pass.
 
-- [ ] **Run frontend typecheck**
+- [x] **Run frontend typecheck**
 
 Run: `npm run typecheck --prefix frontend`
 
 Expected: exit code 0.
 
-- [ ] **Run frontend production build**
+- [x] **Run frontend production build**
 
 Run: `npm run build --prefix frontend`
 
 Expected: Vite build succeeds.
 
-- [ ] **Validate Compose**
+- [x] **Validate Compose**
 
 Run: `docker compose config --quiet`
 
 Expected: exit code 0.
 
-- [ ] **Run end-to-end tests**
+- [x] **Run end-to-end tests**
 
 Run:
 

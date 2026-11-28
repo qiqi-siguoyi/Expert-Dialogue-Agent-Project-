@@ -20,6 +20,62 @@ export interface AdminUserList {
   total: number;
 }
 
+export interface AdminAgent {
+  id: string;
+  kind: "default" | "expert";
+  name: string;
+  description: string;
+  system_prompt: string;
+  is_enabled: boolean;
+  user_ids: string[];
+  skill_ids: string[];
+  tool_ids: string[];
+  mcp_tool_ids: string[];
+}
+
+export interface AdminSkill {
+  id: string;
+  name: string;
+  description: string;
+  instructions: string;
+  is_enabled: boolean;
+}
+
+export interface AdminBuiltinTool {
+  id: string;
+  identifier: string;
+  display_name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+  is_enabled: boolean;
+}
+
+export interface AdminMcpTool {
+  id: string;
+  server_id: string;
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+  risk_level: "read_only" | "side_effecting";
+  is_enabled: boolean;
+}
+
+export interface AdminMcpServer {
+  id: string;
+  name: string;
+  url: string;
+  auth_token_hint: string | null;
+  is_enabled: boolean;
+  last_test_status: string;
+  tools: AdminMcpTool[];
+}
+
+export interface McpTestResult {
+  status: string;
+  message: string;
+  tools_found: number;
+}
+
 export type UserStatus = User["status"];
 
 export interface AdminAuditLog {
@@ -212,4 +268,18 @@ export interface StreamError {
   code: string;
   message: string;
   retryable: boolean;
+}
+
+export interface ToolActivity {
+  tool_name: string;
+  status: string;
+  result_excerpt?: string;
+  call_id?: string;
+}
+
+export interface ToolConfirmation {
+  confirmation_id: string;
+  tool_name: string;
+  arguments_summary: Record<string, unknown>;
+  expires_at: string;
 }

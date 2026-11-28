@@ -57,7 +57,7 @@ async def register(
     await enforce_rate_limit(
         request.app.state.redis,
         _client_rate_key(request, "register"),
-        limit=10,
+        limit=request.app.state.settings.auth_rate_limit_per_minute,
         window_seconds=60,
     )
     return await register_user(
@@ -78,7 +78,7 @@ async def login(
     await enforce_rate_limit(
         request.app.state.redis,
         _client_rate_key(request, "login"),
-        limit=10,
+        limit=request.app.state.settings.auth_rate_limit_per_minute,
         window_seconds=60,
     )
     user = await authenticate_user(
@@ -108,7 +108,7 @@ async def reapply(
     await enforce_rate_limit(
         request.app.state.redis,
         _client_rate_key(request, "reapply"),
-        limit=10,
+        limit=request.app.state.settings.auth_rate_limit_per_minute,
         window_seconds=60,
     )
     return await reapply_user(

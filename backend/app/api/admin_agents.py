@@ -126,6 +126,20 @@ async def create_agent(
     )
     session.add(agent)
     await session.flush()
+    session.add_all(
+        [
+            AgentSkill(agent_id=agent.id, skill_id=skill_id)
+            for skill_id in dict.fromkeys(payload.skill_ids)
+        ]
+        + [
+            AgentTool(agent_id=agent.id, tool_id=tool_id)
+            for tool_id in dict.fromkeys(payload.tool_ids)
+        ]
+        + [
+            AgentMcpTool(agent_id=agent.id, mcp_tool_id=tool_id)
+            for tool_id in dict.fromkeys(payload.mcp_tool_ids)
+        ]
+    )
     record_admin_action(
         session,
         actor=admin,
@@ -150,7 +164,10 @@ async def update_agent(
     agent = await session.get(Agent, agent_id)
     if agent is None:
         raise HTTPException(status_code=404, detail="Agent 不存在")
-    changes = payload.model_dump(exclude_none=True)
+    changes = payload.model_dump(
+        exclude_none=True,
+        exclude={"skill_ids", "tool_ids", "mcp_tool_ids"},
+    )
     if agent.id == DEFAULT_AGENT_ID:
         if changes.get("name") not in {None, "琦琦"}:
             raise HTTPException(status_code=409, detail="默认 Agent 不能改名")
@@ -168,6 +185,36 @@ async def update_agent(
         changes["name"] = changes["name"].strip()
     for field, value in changes.items():
         setattr(agent, field, value.strip() if isinstance(value, str) else value)
+    if payload.skill_ids is not None:
+        await session.execute(
+            delete(AgentSkill).where(AgentSkill.agent_id == agent.id)
+        )
+        session.add_all(
+            [
+                AgentSkill(agent_id=agent.id, skill_id=skill_id)
+                for skill_id in dict.fromkeys(payload.skill_ids)
+            ]
+        )
+    if payload.tool_ids is not None:
+        await session.execute(
+            delete(AgentTool).where(AgentTool.agent_id == agent.id)
+        )
+        session.add_all(
+            [
+                AgentTool(agent_id=agent.id, tool_id=tool_id)
+                for tool_id in dict.fromkeys(payload.tool_ids)
+            ]
+        )
+    if payload.mcp_tool_ids is not None:
+        await session.execute(
+            delete(AgentMcpTool).where(AgentMcpTool.agent_id == agent.id)
+        )
+        session.add_all(
+            [
+                AgentMcpTool(agent_id=agent.id, mcp_tool_id=tool_id)
+                for tool_id in dict.fromkeys(payload.mcp_tool_ids)
+            ]
+        )
     record_admin_action(
         session,
         actor=admin,

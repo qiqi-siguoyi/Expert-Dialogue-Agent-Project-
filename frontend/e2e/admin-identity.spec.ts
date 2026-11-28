@@ -15,6 +15,7 @@ test("admin approves a pending registration", async ({ page, request }) => {
   await page.getByLabel("邮箱").fill("root@example.com");
   await page.getByLabel("密码").fill("correct-horse-battery");
   await page.getByRole("button", { name: "登录" }).click();
+  await expect(page).toHaveURL(/\/$/);
   await page.goto("/admin/registrations");
   await expect(page.getByText(email)).toBeVisible();
   await page

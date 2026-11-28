@@ -1994,6 +1994,119 @@ a:focus-visible {
   font-size: 12px;
 }
 
+.tool-activity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-self: center;
+  width: min(100%, 820px);
+  margin-bottom: 8px;
+  padding: 0 8px;
+}
+
+.tool-activity-chip {
+  min-height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--text-soft);
+  font-size: 9px;
+}
+
+.tool-activity-chip.failed,
+.tool-activity-chip.denied {
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--border));
+  color: var(--danger);
+}
+
+.agent-unavailable-notice {
+  width: min(calc(100% - 32px), 820px);
+  display: grid;
+  gap: 3px;
+  align-self: center;
+  margin: 8px 16px max(16px, env(safe-area-inset-bottom));
+  padding: 13px 15px;
+  border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--border));
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.agent-unavailable-notice strong {
+  font-size: 12px;
+}
+
+.agent-unavailable-notice span,
+.agent-unavailable-notice small {
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.tool-confirmation-dialog {
+  width: min(100%, 540px);
+}
+
+.tool-confirmation-tool {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--sun) 36%, var(--border));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--sun) 10%, var(--surface));
+  color: var(--text-soft);
+}
+
+.tool-confirmation-tool > svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.tool-confirmation-tool strong {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.tool-confirmation-tool p,
+.tool-confirmation-expiry {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.tool-confirmation-args {
+  display: grid;
+  grid-template-columns: minmax(80px, 0.4fr) 1fr;
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--border);
+}
+
+.tool-confirmation-args dt,
+.tool-confirmation-args dd {
+  margin: 0;
+  padding: 9px 11px;
+  background: var(--surface);
+  font-size: 10px;
+}
+
+.tool-confirmation-args dt {
+  color: var(--text-faint);
+}
+
+.tool-confirmation-args dd {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
 .stream-error button {
   flex: 0 0 auto;
   padding: 3px 7px;
@@ -3489,6 +3602,293 @@ a:focus-visible {
   font-size: 11px;
 }
 
+.agent-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.agent-admin-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.agent-admin-card > header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.agent-admin-card > header > div {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.agent-admin-card h2,
+.resource-card h2,
+.mcp-card h2,
+.skill-list h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.agent-admin-card > p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.agent-admin-card dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.agent-admin-card dl > div {
+  display: grid;
+  gap: 4px;
+  padding: 9px;
+  border-right: 1px solid var(--border);
+}
+
+.agent-admin-card dl > div:last-child {
+  border-right: 0;
+}
+
+.agent-admin-card dt {
+  color: var(--text-faint);
+  font-size: 9px;
+}
+
+.agent-admin-card dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 680;
+}
+
+.agent-admin-card footer {
+  display: flex;
+  gap: 7px;
+}
+
+.agent-admin-card footer .secondary-button {
+  min-height: 34px;
+  font-size: 10px;
+}
+
+.agent-editor {
+  width: min(100%, 680px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.admin-dialog .field > input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.admin-dialog .field > input:focus {
+  border-color: var(--accent);
+}
+
+.checkbox-line,
+.switch-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.resource-check-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.resource-check-list h3 {
+  width: 100%;
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.resource-check-list label {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 10px;
+}
+
+.assignment-list {
+  max-height: 320px;
+  display: grid;
+  gap: 5px;
+  overflow-y: auto;
+}
+
+.assignment-list label {
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  font-size: 11px;
+}
+
+.assignment-list small {
+  color: var(--text-faint);
+}
+
+.resource-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.resource-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 18px;
+}
+
+.resource-card p {
+  margin: 8px 0 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.resource-card code,
+.mcp-card code {
+  color: var(--text-faint);
+  font-size: 9px;
+}
+
+.skill-list {
+  display: grid;
+}
+
+.skill-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px 19px;
+  border-bottom: 1px solid var(--border);
+}
+
+.skill-list article:last-child {
+  border-bottom: 0;
+}
+
+.skill-list p {
+  margin: 5px 0;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.skill-list small {
+  color: var(--text-faint);
+  font-size: 9px;
+}
+
+.mcp-list {
+  display: grid;
+  gap: 12px;
+}
+
+.mcp-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.mcp-card > header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.mcp-card > header > div {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+
+.mcp-tool-list {
+  display: grid;
+  gap: 5px;
+}
+
+.mcp-tool-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.mcp-tool-list span {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.mcp-tool-list strong {
+  font-size: 11px;
+}
+
+.mcp-tool-list small {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-tool-list select {
+  min-height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 9px;
+}
+
 @media (max-width: 960px) {
   .admin-stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3496,6 +3896,10 @@ a:focus-visible {
 
   .admin-stat-grid--usage {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .resource-card-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -3590,6 +3994,10 @@ a:focus-visible {
   }
 
   .conversation-limit-form {
+    grid-template-columns: 1fr;
+  }
+
+  .agent-admin-grid {
     grid-template-columns: 1fr;
   }
 }

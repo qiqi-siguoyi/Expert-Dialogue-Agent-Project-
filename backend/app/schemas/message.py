@@ -27,3 +27,7 @@ class MessageRead(BaseModel):
 
 class MessageList(BaseModel):
     items: list[MessageRead]
+
+
+class ToolConfirmationRequest(BaseModel):
+    approved: bool

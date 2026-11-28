@@ -6,6 +6,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.evaluate((value) => {
       document.documentElement.dataset.theme = value;
     }, theme);
+    await page.waitForTimeout(250);
     await expect(
       page.getByRole("heading", { name: "欢迎回来" }),
     ).toBeVisible();

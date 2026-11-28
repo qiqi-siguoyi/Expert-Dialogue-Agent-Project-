@@ -7,6 +7,7 @@ test("admin model, usage and runtime settings are visible", async ({
   await page.getByLabel("邮箱").fill("root@example.com");
   await page.getByLabel("密码").fill("correct-horse-battery");
   await page.getByRole("button", { name: "登录" }).click();
+  await expect(page).toHaveURL(/\/$/);
 
   await page.goto("/admin/model");
   await expect(

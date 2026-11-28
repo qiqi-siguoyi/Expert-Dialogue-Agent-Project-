@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     )
     session_cookie_name: str = "xiaowei_session"
     session_ttl_seconds: int = 60 * 60 * 24 * 7
+    auth_rate_limit_per_minute: int = 10
     cookie_secure: bool = False
     cors_origins: str = "http://localhost:5173"
     bootstrap_admin_email: str = ""
@@ -49,6 +50,7 @@ class Settings(BaseSettings):
     vision_detail: str = "auto"
     vision_pdf_max_pages: int = 6
     vision_pdf_dpi: int = 160
+    mcp_allow_private_targets: bool = False
     auto_create_tables: bool = False
 
     @property
