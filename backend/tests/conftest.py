@@ -38,6 +38,35 @@ def fake_storage() -> FakeObjectStorage:
 
 
 @pytest.fixture
+def rag_app(test_settings):
+    from fakeredis.aioredis import FakeRedis
+    from app.main import create_app
+    from app.services.model import MockChatModel
+    from tests.fakes import FakeDocumentQueue, FakeObjectStorage
+
+    app = create_app(
+        test_settings,
+        redis_client=FakeRedis(decode_responses=True),
+        model_client=MockChatModel(),
+        storage=FakeObjectStorage(),
+        document_queue=FakeDocumentQueue(),
+    )
+    return app
+
+
+@pytest.fixture
+async def rag_client(rag_app):
+    from httpx import ASGITransport, AsyncClient
+
+    async with rag_app.router.lifespan_context(rag_app):
+        async with AsyncClient(
+            transport=ASGITransport(app=rag_app),
+            base_url="http://test",
+        ) as client:
+            yield client
+
+
+@pytest.fixture
 def client(test_settings: Settings) -> Iterator[TestClient]:
     fake_redis = FakeRedis(decode_responses=True)
     storage = FakeObjectStorage()

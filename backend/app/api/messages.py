@@ -13,6 +13,7 @@ from app.core.database import get_db
 from app.models import Conversation, Message, User
 from app.schemas.message import ChatRequest, MessageList, MessageRead
 from app.services.chat import (
+    BASE_SYSTEM_PROMPT,
     build_model_messages,
     encode_sse,
     title_from_message,
@@ -20,6 +21,11 @@ from app.services.chat import (
 )
 from app.services.conversations import require_conversation
 from app.services.model import ModelNotConfigured, ModelRequestError
+from app.services.retrieval import (
+    Citation,
+    citation_to_dict,
+    retrieve_chunks,
+)
 
 router = APIRouter(prefix="/conversations", tags=["messages"])
 
@@ -47,6 +53,7 @@ def _stream_response(
     user_message: Message,
     assistant_message: Message,
     model_messages: list[dict[str, str]],
+    citations: list[Citation],
 ) -> StreamingResponse:
     stream_id = secrets.token_urlsafe(18)
     settings = request.app.state.settings
@@ -65,7 +72,9 @@ def _stream_response(
                 "user_message_id": str(user_message.id),
                 "assistant_message_id": str(assistant_message.id),
                 "model": settings.deepseek_model,
-                "citations": [],
+                "citations": [
+                    citation_to_dict(citation) for citation in citations
+                ],
             },
         )
 
@@ -130,8 +139,13 @@ def _stream_response(
                     stored_message.status = final_status
                     stored_message.model = settings.deepseek_model
                     stored_message.error_code = error_code
-                    if usage is not None:
-                        stored_message.usage = usage
+                    usage_payload = dict(usage or {})
+                    if citations or usage_payload:
+                        usage_payload["citations"] = [
+                            citation_to_dict(citation)
+                            for citation in citations
+                        ]
+                        stored_message.usage = usage_payload
                 if stored_conversation is not None:
                     stored_conversation.last_message_at = utcnow_naive()
                 await session.commit()
@@ -201,7 +215,17 @@ async def stream_message(
     await session.refresh(user_message)
 
     history = await _load_history(session, conversation.id)
-    model_messages = build_model_messages(history, user_message)
+    retrieval = await retrieve_chunks(
+        session,
+        request.app.state.redis,
+        conversation.id,
+        content,
+    )
+    model_messages = build_model_messages(
+        history,
+        user_message,
+        system_prompt=retrieval.prompt_block or BASE_SYSTEM_PROMPT,
+    )
     assistant_message = Message(
         conversation_id=conversation.id,
         role="assistant",
@@ -219,6 +243,7 @@ async def stream_message(
         user_message=user_message,
         assistant_message=assistant_message,
         model_messages=model_messages,
+        citations=retrieval.citations,
     )
 
 
@@ -256,7 +281,17 @@ async def regenerate_message(
         raise HTTPException(status_code=404, detail="找不到可重新生成的用户消息")
 
     history = await _load_history(session, conversation_id)
-    model_messages = build_model_messages(history, user_message)
+    retrieval = await retrieve_chunks(
+        session,
+        request.app.state.redis,
+        conversation_id,
+        user_message.content,
+    )
+    model_messages = build_model_messages(
+        history,
+        user_message,
+        system_prompt=retrieval.prompt_block or BASE_SYSTEM_PROMPT,
+    )
     assistant_message = Message(
         conversation_id=conversation_id,
         role="assistant",
@@ -273,6 +308,7 @@ async def regenerate_message(
         user_message=user_message,
         assistant_message=assistant_message,
         model_messages=model_messages,
+        citations=retrieval.citations,
     )
 
 

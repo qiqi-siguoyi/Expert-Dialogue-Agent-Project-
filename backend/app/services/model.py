@@ -35,6 +35,9 @@ class ChatModel(Protocol):
 
 
 class MockChatModel:
+    def __init__(self) -> None:
+        self.calls: list[list[dict[str, str]]] = []
+
     async def stream(
         self,
         messages: list[dict[str, str]],
@@ -42,7 +45,8 @@ class MockChatModel:
         *,
         temperature: float = 0.7,
     ) -> AsyncIterator[ModelStreamChunk]:
-        del messages, model, temperature
+        del model, temperature
+        self.calls.append(list(messages))
         yield ModelStreamChunk(content="这是")
         yield ModelStreamChunk(content="本地演示")
         yield ModelStreamChunk(

@@ -162,5 +162,5 @@ async def delete_attachment(
     await session.delete(attachment)
     await session.commit()
     await request.app.state.storage.delete(object_key)
-    await request.app.state.redis.delete(f"rag:version:{conversation_id}")
+    await request.app.state.redis.incr(f"rag:version:{conversation_id}")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

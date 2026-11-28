@@ -23,8 +23,9 @@ def title_from_message(content: str) -> str:
 def build_model_messages(
     history: list[Message],
     current_user_message: Message,
+    system_prompt: str = BASE_SYSTEM_PROMPT,
 ) -> list[dict[str, str]]:
-    budget = MODEL_CONTEXT_CHAR_BUDGET - len(BASE_SYSTEM_PROMPT)
+    budget = MODEL_CONTEXT_CHAR_BUDGET - len(system_prompt)
     selected: list[dict[str, str]] = []
 
     current_content = current_user_message.content
@@ -40,7 +41,7 @@ def build_model_messages(
 
     selected.reverse()
     selected.append({"role": "user", "content": current_content})
-    return [{"role": "system", "content": BASE_SYSTEM_PROMPT}, *selected]
+    return [{"role": "system", "content": system_prompt}, *selected]
 
 
 def utcnow_naive() -> datetime:

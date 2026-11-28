@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.services.retrieval import Citation
+
 
 class ChatRequest(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
@@ -20,6 +22,7 @@ class MessageRead(BaseModel):
     model: str | None
     error_code: str | None
     created_at: datetime
+    citations: list[Citation] = Field(default_factory=list)
 
 
 class MessageList(BaseModel):
