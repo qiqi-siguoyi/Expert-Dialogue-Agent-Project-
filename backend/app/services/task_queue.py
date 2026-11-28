@@ -8,4 +8,4 @@ class ArqDocumentQueue:
         self.pool = pool
 
     async def enqueue(self, attachment_id: uuid.UUID) -> None:
-        await self.pool.enqueue_job("ingest_document", str(attachment_id))
+        await self.pool.enqueue_job("process_attachment", str(attachment_id))

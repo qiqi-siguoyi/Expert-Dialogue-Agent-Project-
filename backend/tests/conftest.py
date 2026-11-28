@@ -3,9 +3,11 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 from fakeredis.aioredis import FakeRedis
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core.config import Settings
 from app.main import create_app
+from app.models import Base
 from app.services.model import MockChatModel
 from tests.fakes import FakeDocumentQueue, FakeObjectStorage
 
@@ -19,6 +21,20 @@ def test_settings(tmp_path) -> Settings:
         session_secret="test-session-secret-at-least-32-bytes",
         auto_create_tables=True,
     )
+
+
+@pytest.fixture
+async def isolated_sessionmaker(test_settings):
+    engine = create_async_engine(test_settings.database_url)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    await engine.dispose()
+
+
+@pytest.fixture
+def fake_storage() -> FakeObjectStorage:
+    return FakeObjectStorage()
 
 
 @pytest.fixture
