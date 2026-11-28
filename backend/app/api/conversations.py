@@ -1,0 +1,109 @@
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import current_user
+from app.core.database import get_db
+from app.models import Conversation, User
+from app.schemas.conversation import (
+    ConversationCreate,
+    ConversationList,
+    ConversationRead,
+    ConversationUpdate,
+)
+from app.services.conversations import (
+    decode_cursor,
+    encode_cursor,
+    require_conversation,
+)
+
+router = APIRouter(prefix="/conversations", tags=["conversations"])
+
+
+@router.get("", response_model=ConversationList)
+async def list_conversations(
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+    query: str | None = None,
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+) -> ConversationList:
+    offset = decode_cursor(cursor)
+    statement = select(Conversation).where(Conversation.user_id == user.id)
+    if query and query.strip():
+        statement = statement.where(
+            Conversation.title.ilike(f"%{query.strip()}%")
+        )
+    statement = (
+        statement.order_by(
+            func.coalesce(
+                Conversation.last_message_at,
+                Conversation.created_at,
+            ).desc(),
+            Conversation.created_at.desc(),
+        )
+        .offset(offset)
+        .limit(limit + 1)
+    )
+    rows = list((await session.scalars(statement)).all())
+    has_more = len(rows) > limit
+    items = rows[:limit]
+    return ConversationList(
+        items=[ConversationRead.model_validate(item) for item in items],
+        next_cursor=encode_cursor(offset + limit) if has_more else None,
+    )
+
+
+@router.post(
+    "",
+    response_model=ConversationRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_conversation(
+    payload: ConversationCreate,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+) -> Conversation:
+    conversation = Conversation(user_id=user.id, title=payload.title.strip())
+    session.add(conversation)
+    await session.commit()
+    await session.refresh(conversation)
+    return conversation
+
+
+@router.get("/{conversation_id}", response_model=ConversationRead)
+async def get_conversation(
+    conversation_id: uuid.UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+) -> Conversation:
+    return await require_conversation(session, conversation_id, user.id)
+
+
+@router.patch("/{conversation_id}", response_model=ConversationRead)
+async def update_conversation(
+    conversation_id: uuid.UUID,
+    payload: ConversationUpdate,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+) -> Conversation:
+    conversation = await require_conversation(session, conversation_id, user.id)
+    conversation.title = payload.title.strip()
+    await session.commit()
+    await session.refresh(conversation)
+    return conversation
+
+
+@router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_conversation(
+    conversation_id: uuid.UUID,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    conversation = await require_conversation(session, conversation_id, user.id)
+    await session.delete(conversation)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
