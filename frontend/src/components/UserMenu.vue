@@ -10,8 +10,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import { useAuthStore } from "../stores/auth";
+import { useThemeStore } from "../stores/theme";
 
 const auth = useAuthStore();
+const theme = useThemeStore();
 const router = useRouter();
 const root = ref<HTMLElement | null>(null);
 const open = ref(false);
@@ -20,6 +22,9 @@ const initials = computed(() => {
   const name = auth.user?.display_name?.trim();
   return name ? Array.from(name).slice(0, 2).join("").toUpperCase() : "A";
 });
+const emit = defineEmits<{
+  openSettings: [];
+}>();
 
 function onDocumentPointer(event: PointerEvent): void {
   if (open.value && !root.value?.contains(event.target as Node)) {
@@ -31,6 +36,16 @@ async function logout(): Promise<void> {
   open.value = false;
   await auth.logout();
   await router.replace("/login");
+}
+
+function toggleTheme(): void {
+  theme.toggleTheme();
+  open.value = false;
+}
+
+function openSettings(): void {
+  open.value = false;
+  emit("openSettings");
 }
 
 onMounted(() => document.addEventListener("pointerdown", onDocumentPointer));
@@ -56,11 +71,12 @@ onBeforeUnmount(() =>
       <MoreHorizontal :size="18" aria-hidden="true" />
     </button>
     <div v-if="open" class="user-menu-popover" role="menu">
-      <button type="button" role="menuitem" disabled>
-        <SunMedium :size="16" />
-        主题设置
+      <button type="button" role="menuitem" @click="toggleTheme">
+        <Moon v-if="theme.resolved === 'light'" :size="16" />
+        <SunMedium v-else :size="16" />
+        {{ theme.resolved === "light" ? "切换深色主题" : "切换浅色主题" }}
       </button>
-      <button type="button" role="menuitem" disabled>
+      <button type="button" role="menuitem" @click="openSettings">
         <Settings :size="16" />
         偏好设置
       </button>

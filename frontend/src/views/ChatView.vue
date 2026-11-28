@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import AppSidebar from "../components/AppSidebar.vue";
 import ChatComposer from "../components/ChatComposer.vue";
 import MessageList from "../components/MessageList.vue";
+import SettingsDialog from "../components/SettingsDialog.vue";
 import WelcomeScreen from "../components/WelcomeScreen.vue";
 import { useAuthStore } from "../stores/auth";
 import { useChatStore } from "../stores/chat";
@@ -15,6 +16,7 @@ const chat = useChatStore();
 const route = useRoute();
 const router = useRouter();
 const mobileSidebarOpen = ref(false);
+const settingsOpen = ref(false);
 
 const suggestions = [
   {
@@ -67,6 +69,10 @@ async function startSuggestion(prompt: string): Promise<void> {
 async function sendMessage(content: string): Promise<void> {
   await chat.sendMessage(content);
 }
+
+async function attachFile(file: File): Promise<void> {
+  await chat.uploadAttachment(file);
+}
 </script>
 
 <template>
@@ -75,6 +81,7 @@ async function sendMessage(content: string): Promise<void> {
       :mobile-open="mobileSidebarOpen"
       @close="mobileSidebarOpen = false"
       @created="mobileSidebarOpen = false"
+      @settings="settingsOpen = true"
     />
 
     <section class="chat-workspace">
@@ -129,9 +136,17 @@ async function sendMessage(content: string): Promise<void> {
 
       <ChatComposer
         :is-streaming="chat.isStreaming"
+        :attachments="chat.attachments"
+        :uploading-count="chat.uploadingCount"
         @send="sendMessage"
         @stop="chat.stopStreaming"
+        @attach="attachFile"
+        @remove-attachment="chat.deleteAttachment"
       />
     </section>
+    <SettingsDialog
+      :open="settingsOpen"
+      @close="settingsOpen = false"
+    />
   </div>
 </template>

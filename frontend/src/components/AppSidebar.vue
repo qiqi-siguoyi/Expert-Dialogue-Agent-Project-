@@ -35,6 +35,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   created: [id: string];
+  settings: [];
 }>();
 
 const router = useRouter();
@@ -138,6 +139,11 @@ function onKeydown(event: KeyboardEvent): void {
     event.preventDefault();
     first.focus();
   }
+}
+
+function openSettings(): void {
+  emit("settings");
+  emit("close");
 }
 
 onMounted(() => {
@@ -252,7 +258,7 @@ onBeforeUnmount(() => {
     </nav>
 
     <footer class="sidebar-footer">
-      <UserMenu />
+      <UserMenu @open-settings="openSettings" />
     </footer>
   </aside>
 

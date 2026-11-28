@@ -10,6 +10,7 @@ import {
 import { nextTick, ref } from "vue";
 
 import type { Message } from "../types/api";
+import CitationList from "./CitationList.vue";
 import MarkdownContent from "./MarkdownContent.vue";
 import TypingIndicator from "./TypingIndicator.vue";
 
@@ -85,6 +86,13 @@ function failureText(): string {
           <MarkdownContent
             v-else-if="message.content"
             :content="message.content"
+          />
+          <CitationList
+            v-if="
+              message.citations.length &&
+              message.status !== 'pending'
+            "
+            :citations="message.citations"
           />
           <p v-if="message.status === 'failed'" class="message-failure">
             {{ failureText() }}

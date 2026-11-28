@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { ApiError, apiRequest } from "../services/api";
 import { streamChat } from "../services/stream";
 import type {
+  Attachment,
   Conversation,
   ConversationList,
   Message,
@@ -13,6 +14,11 @@ import type {
   StreamMeta,
 } from "../types/api";
 import { useAuthStore } from "./auth";
+import { useToastStore } from "./toast";
+
+const documentExtensions = new Set(["pdf", "docx", "txt", "md"]);
+const imageExtensions = new Set(["png", "jpg", "jpeg", "webp", "gif"]);
+const maximumUploadBytes = 20 * 1024 * 1024;
 
 export interface ConversationGroup {
   label: string;
@@ -56,6 +62,7 @@ export function groupConversations(
 
 export const useChatStore = defineStore("chat", () => {
   const auth = useAuthStore();
+  const toast = useToastStore();
   const conversations = ref<Conversation[]>([]);
   const current = ref<Conversation | null>(null);
   const messages = ref<Message[]>([]);
@@ -69,6 +76,11 @@ export const useChatStore = defineStore("chat", () => {
   const streamingAssistantId = ref<string | null>(null);
   const lastStreamError = ref("");
   const lastStreamRetryable = ref(false);
+  const attachments = ref<Attachment[]>([]);
+  const uploadingCount = ref(0);
+  const pollTimer = ref<number | null>(null);
+  let pollStartedAt = 0;
+  let pollingInFlight = false;
 
   function localId(prefix: string): string {
     return `${prefix}-${crypto.randomUUID()}`;
@@ -160,6 +172,8 @@ export const useChatStore = defineStore("chat", () => {
   }
 
   async function selectConversation(id: string): Promise<void> {
+    stopAttachmentPolling();
+    attachments.value = [];
     let conversation =
       conversations.value.find((item) => item.id === id) ?? null;
     loadingMessages.value = true;
@@ -174,6 +188,7 @@ export const useChatStore = defineStore("chat", () => {
         `/api/conversations/${id}/messages`,
       );
       messages.value = response.items;
+      await loadAttachments(id);
     } catch (error) {
       if (!(await handleUnauthorized(error))) throw error;
     } finally {
@@ -416,7 +431,141 @@ export const useChatStore = defineStore("chat", () => {
     }
   }
 
+  async function loadAttachments(
+    conversationId: string,
+    startPolling = true,
+  ): Promise<void> {
+    try {
+      attachments.value = await apiRequest<Attachment[]>(
+        `/api/conversations/${conversationId}/attachments`,
+      );
+      if (
+        startPolling &&
+        attachments.value.some((attachment) =>
+          ["uploaded", "processing"].includes(attachment.status),
+        )
+      ) {
+        pollProcessingAttachments(conversationId);
+      }
+    } catch (error) {
+      if (!(await handleUnauthorized(error))) throw error;
+    }
+  }
+
+  function validateAttachment(file: File): boolean {
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (
+      !documentExtensions.has(extension) &&
+      !imageExtensions.has(extension)
+    ) {
+      toast.error("仅支持 PDF、DOCX、TXT、Markdown 和常见图片");
+      return false;
+    }
+    if (file.size <= 0 || file.size > maximumUploadBytes) {
+      toast.error("文件大小必须在 1 字节到 20 MB 之间");
+      return false;
+    }
+    return true;
+  }
+
+  async function uploadAttachment(file: File): Promise<void> {
+    if (!validateAttachment(file)) return;
+    if (!current.value) {
+      const created = await createConversation();
+      const { default: router } = await import("../router");
+      await router.push(`/c/${created.id}`);
+    }
+    const conversation = current.value;
+    if (!conversation) return;
+
+    uploadingCount.value += 1;
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      const uploaded = await apiRequest<Attachment>(
+        `/api/conversations/${conversation.id}/attachments`,
+        { method: "POST", body: form },
+      );
+      attachments.value = [
+        uploaded,
+        ...attachments.value.filter((item) => item.id !== uploaded.id),
+      ];
+      toast.success(`${file.name} 已上传`);
+      if (uploaded.kind === "document") {
+        pollProcessingAttachments(conversation.id);
+      }
+    } catch (error) {
+      if (!(await handleUnauthorized(error))) {
+        toast.error(
+          error instanceof ApiError ? error.message : "文件上传失败",
+        );
+      }
+    } finally {
+      uploadingCount.value = Math.max(0, uploadingCount.value - 1);
+    }
+  }
+
+  async function deleteAttachment(id: string): Promise<void> {
+    try {
+      await apiRequest<void>(`/api/attachments/${id}`, {
+        method: "DELETE",
+      });
+      attachments.value = attachments.value.filter(
+        (attachment) => attachment.id !== id,
+      );
+      toast.success("附件已删除");
+      if (
+        !attachments.value.some((attachment) =>
+          ["uploaded", "processing"].includes(attachment.status),
+        )
+      ) {
+        stopAttachmentPolling();
+      }
+    } catch (error) {
+      if (!(await handleUnauthorized(error))) {
+        toast.error(
+          error instanceof ApiError ? error.message : "附件删除失败",
+        );
+      }
+    }
+  }
+
+  function pollProcessingAttachments(conversationId: string): void {
+    stopAttachmentPolling();
+    pollStartedAt = Date.now();
+    pollTimer.value = window.setInterval(async () => {
+      if (pollingInFlight) return;
+      if (Date.now() - pollStartedAt > 5 * 60 * 1000) {
+        stopAttachmentPolling();
+        toast.info("文档处理时间较长，请稍后刷新查看");
+        return;
+      }
+      pollingInFlight = true;
+      try {
+        await loadAttachments(conversationId, false);
+        if (
+          !attachments.value.some((attachment) =>
+            ["uploaded", "processing"].includes(attachment.status),
+          )
+        ) {
+          stopAttachmentPolling();
+        }
+      } finally {
+        pollingInFlight = false;
+      }
+    }, 1500);
+  }
+
+  function stopAttachmentPolling(): void {
+    if (pollTimer.value !== null) {
+      window.clearInterval(pollTimer.value);
+      pollTimer.value = null;
+    }
+  }
+
   function clearCurrent(): void {
+    stopAttachmentPolling();
+    attachments.value = [];
     current.value = null;
     messages.value = [];
   }
@@ -445,5 +594,12 @@ export const useChatStore = defineStore("chat", () => {
     stopStreaming,
     regenerateLast,
     editMessage,
+    attachments,
+    uploadingCount,
+    uploadAttachment,
+    loadAttachments,
+    deleteAttachment,
+    pollProcessingAttachments,
+    stopAttachmentPolling,
   };
 });

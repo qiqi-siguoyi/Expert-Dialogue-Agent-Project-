@@ -121,11 +121,12 @@ async function submit(): Promise<void> {
       </div>
 
       <form class="auth-form" novalidate @submit.prevent="submit">
-        <label class="field">
-          <span>邮箱</span>
+        <div class="field">
+          <label for="auth-email">邮箱</label>
           <span class="field-control" :class="{ invalid: errors.email }">
             <Mail :size="18" aria-hidden="true" />
             <input
+              id="auth-email"
               v-model="form.email"
               type="email"
               name="email"
@@ -137,16 +138,17 @@ async function submit(): Promise<void> {
           <small v-if="errors.email" class="field-error">
             {{ errors.email }}
           </small>
-        </label>
+        </div>
 
-        <label v-if="isRegister" class="field">
-          <span>昵称</span>
+        <div v-if="isRegister" class="field">
+          <label for="auth-display-name">昵称</label>
           <span
             class="field-control"
             :class="{ invalid: errors.displayName }"
           >
             <UserRound :size="18" aria-hidden="true" />
             <input
+              id="auth-display-name"
               v-model="form.displayName"
               type="text"
               name="displayName"
@@ -159,13 +161,14 @@ async function submit(): Promise<void> {
           <small v-if="errors.displayName" class="field-error">
             {{ errors.displayName }}
           </small>
-        </label>
+        </div>
 
-        <label class="field">
-          <span>密码</span>
+        <div class="field">
+          <label for="auth-password">密码</label>
           <span class="field-control" :class="{ invalid: errors.password }">
             <LockKeyhole :size="18" aria-hidden="true" />
             <input
+              id="auth-password"
               v-model="form.password"
               :type="showPassword ? 'text' : 'password'"
               name="password"
@@ -176,7 +179,7 @@ async function submit(): Promise<void> {
             <button
               type="button"
               class="icon-button field-action"
-              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              :aria-label="showPassword ? '隐藏输入内容' : '显示输入内容'"
               @click="showPassword = !showPassword"
             >
               <EyeOff v-if="showPassword" :size="18" />
@@ -186,7 +189,7 @@ async function submit(): Promise<void> {
           <small v-if="errors.password" class="field-error">
             {{ errors.password }}
           </small>
-        </label>
+        </div>
 
         <p v-if="serverError" class="form-error" role="alert">
           {{ serverError }}
