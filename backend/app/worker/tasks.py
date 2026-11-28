@@ -6,7 +6,9 @@ from redis.asyncio import from_url
 from app.core.config import get_settings
 from app.core.database import create_engine_and_sessionmaker
 from app.core.minio_storage import MinioStorage
+from app.core.secrets import SecretCipher
 from app.services.documents import ingest_attachment
+from app.services.model_gateway import import_legacy_model_key
 
 
 async def startup(ctx):
@@ -15,6 +17,12 @@ async def startup(ctx):
     storage = MinioStorage(settings)
     await storage.ensure_bucket()
     redis = from_url(settings.redis_url, decode_responses=True)
+    async with sessionmaker() as session:
+        await import_legacy_model_key(
+            session,
+            SecretCipher(settings.secret_encryption_key),
+            settings,
+        )
     ctx.update(
         settings=settings,
         engine=engine,

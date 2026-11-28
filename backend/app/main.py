@@ -70,6 +70,15 @@ def create_app(
 
         async with sessionmaker() as session:
             await ensure_bootstrap_admin(session, app_settings)
+        from app.core.secrets import SecretCipher
+        from app.services.model_gateway import import_legacy_model_key
+
+        async with sessionmaker() as session:
+            await import_legacy_model_key(
+                session,
+                SecretCipher(app_settings.secret_encryption_key),
+                app_settings,
+            )
         yield
         if redis_client is None:
             await app.state.redis.aclose()

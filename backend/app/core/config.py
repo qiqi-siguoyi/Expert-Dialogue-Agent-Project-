@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = ""
     bootstrap_admin_password: str = ""
     bootstrap_admin_display_name: str = "Administrator"
+    secret_encryption_key: str = Field(
+        default="development-only-secret-encryption-key-change-me",
+        min_length=32,
+    )
     max_upload_mb: int = 20
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"

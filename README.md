@@ -80,6 +80,8 @@ cd backend
 ..\.venv\Scripts\python.exe -m app.cli create-admin --email admin@example.com --display-name Administrator --password "replace-with-a-strong-password"
 ```
 
+部署时必须设置 `SECRET_ENCRYPTION_KEY`（至少 32 个随机字符）。模型 API Key 使用 AES-GCM 加密后写入数据库；如果之后更换该主密钥，已有凭据将无法解密，需要由管理员重新保存。
+
 ## 文件支持
 
 - 文档：PDF、DOCX、TXT、Markdown
