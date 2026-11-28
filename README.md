@@ -2,6 +2,16 @@
 
 Astra Chat 是一个可本地部署的多用户对话 Agent Web 应用。它提供流式回复、持久会话历史、文档上传与抽取、基于文档片段的引用回答，以及浅色/深色主题。
 
+## 界面预览
+
+![Astra Chat 桌面端](docs/screenshots/chat-light-desktop.png)
+
+| 深色主题 | 移动端 |
+| --- | --- |
+| ![深色主题](docs/screenshots/chat-dark-desktop.png) | ![移动端](docs/screenshots/chat-light-mobile.png) |
+
+登录与注册页见 [auth-light-desktop.png](docs/screenshots/auth-light-desktop.png)。
+
 ## 技术架构
 
 ```mermaid
@@ -74,6 +84,8 @@ python -m venv .venv
 Set-Location backend
 ..\.venv\Scripts\alembic.exe upgrade head
 ..\.venv\Scripts\uvicorn.exe app.main:app --reload
+# 另开终端运行文档 Worker
+..\.venv\Scripts\arq.exe app.worker.tasks.WorkerSettings
 ```
 
 前端：
@@ -95,7 +107,20 @@ npm run build --prefix frontend
 docker compose config --quiet
 ```
 
-Playwright 验收测试与报告输出方式将在最终测试配置中补充。
+Playwright 验收测试需要先启动 Compose 栈，并确保后端使用确定性模型模式：
+
+```powershell
+$env:DEEPSEEK_MOCK = "true"
+npm run test:e2e --prefix frontend
+```
+
+HTML 报告写入 `frontend/playwright-report/`，失败时的 trace 与截图写入 `frontend/test-results/`。
+
+验收覆盖：
+
+- 注册、流式回复、刷新后恢复历史
+- 390 px 移动端侧栏与输入区
+- Markdown 上传、异步索引、文档引用展开和刷新恢复
 
 ## 持久化与重置
 

@@ -11,4 +11,4 @@ dist/
 playwright-report/
 test-results/
 *.db
-screenshots/
+/screenshots/
