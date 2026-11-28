@@ -27,12 +27,15 @@ from app.services.model import (
     ModelUnavailable,
 )
 from app.services.model_gateway import FIXED_MODEL_NAME
+from app.services.memory import estimate_messages_tokens
 from app.services.retrieval import (
     Citation,
     citation_to_dict,
     retrieve_chunks,
 )
 from app.services.visuals import load_image_context
+from app.services.system_settings import ensure_system_settings
+from app.services.token_quota import QuotaExceeded, reserve_tokens, settle_tokens
 
 router = APIRouter(prefix="/conversations", tags=["messages"])
 
@@ -61,6 +64,10 @@ def _stream_response(
     assistant_message: Message,
     model_messages: list[dict[str, object]],
     citations: list[Citation],
+    user_id: uuid.UUID,
+    purpose: str,
+    estimated_prompt_tokens: int,
+    max_output_tokens: int,
 ) -> StreamingResponse:
     stream_id = secrets.token_urlsafe(18)
     settings = request.app.state.settings
@@ -69,6 +76,7 @@ def _stream_response(
     async def event_stream() -> AsyncIterator[str]:
         content_parts: list[str] = []
         usage: dict[str, int] | None = None
+        reserved_tokens = 0
         final_status = "completed"
         error_code: str | None = None
 
@@ -86,10 +94,32 @@ def _stream_response(
         )
 
         try:
+            try:
+                async with request.app.state.sessionmaker() as quota_session:
+                    reserved_tokens = await reserve_tokens(
+                        quota_session,
+                        conversation_id=conversation_id,
+                        estimated_tokens=(
+                            estimated_prompt_tokens + max_output_tokens
+                        ),
+                    )
+            except QuotaExceeded as exc:
+                final_status = "failed"
+                error_code = exc.code
+                yield encode_sse(
+                    "error",
+                    {
+                        "code": exc.code,
+                        "message": "本会话的 Token 额度已用尽，请联系管理员调整额度。",
+                        "retryable": False,
+                    },
+                )
+                return
+
             gateway = await request.app.state.model_factory()
             async for chunk in gateway.stream(
                 model_messages,
-                max_tokens=4_000,
+                max_tokens=max_output_tokens,
             ):
                 if await request.app.state.redis.get(cancel_key):
                     final_status = "stopped"
@@ -159,6 +189,17 @@ def _stream_response(
             )
         finally:
             content = "".join(content_parts)
+            estimated = bool(reserved_tokens) and usage is None
+            input_tokens = (
+                int(usage.get("prompt_tokens", 0))
+                if usage is not None
+                else (estimated_prompt_tokens if reserved_tokens else 0)
+            )
+            output_tokens = (
+                int(usage.get("completion_tokens", 0))
+                if usage is not None
+                else (max_output_tokens if reserved_tokens else 0)
+            )
             async with request.app.state.sessionmaker() as session:
                 stored_message = await session.get(Message, assistant_message.id)
                 stored_conversation = await session.get(
@@ -169,16 +210,37 @@ def _stream_response(
                     stored_message.status = final_status
                     stored_message.model = FIXED_MODEL_NAME
                     stored_message.error_code = error_code
-                    usage_payload = dict(usage or {})
-                    if citations or usage_payload:
-                        usage_payload["citations"] = [
-                            citation_to_dict(citation)
-                            for citation in citations
-                        ]
-                        stored_message.usage = usage_payload
+                    usage_payload: dict[str, object] = dict(usage or {})
+                    usage_payload.update(
+                        {
+                            "prompt_tokens": input_tokens,
+                            "completion_tokens": output_tokens,
+                            "total_tokens": input_tokens + output_tokens,
+                            "estimated": estimated,
+                            "citations": [
+                                citation_to_dict(citation)
+                                for citation in citations
+                            ],
+                        }
+                    )
+                    stored_message.usage = usage_payload
                 if stored_conversation is not None:
                     stored_conversation.last_message_at = utcnow_naive()
                 await session.commit()
+            if reserved_tokens:
+                async with request.app.state.sessionmaker() as quota_session:
+                    await settle_tokens(
+                        quota_session,
+                        conversation_id=conversation_id,
+                        user_id=user_id,
+                        message_id=assistant_message.id,
+                        purpose=purpose,
+                        input_tokens=input_tokens,
+                        output_tokens=output_tokens,
+                        reserved_tokens=reserved_tokens,
+                        estimated=estimated,
+                        status=final_status,
+                    )
             await request.app.state.redis.delete(cancel_key)
 
         if final_status != "failed":
@@ -187,7 +249,11 @@ def _stream_response(
                 {
                     "message_id": str(assistant_message.id),
                     "status": final_status,
-                    "usage": usage,
+                    "usage": {
+                        "prompt_tokens": input_tokens,
+                        "completion_tokens": output_tokens,
+                        "total_tokens": input_tokens + output_tokens,
+                    },
                 },
             )
 
@@ -286,6 +352,7 @@ async def stream_message(
         system_prompt=system_prompt,
         current_user_parts=visual.user_parts,
     )
+    global_settings = await ensure_system_settings(session)
     assistant_message = Message(
         conversation_id=conversation.id,
         role="assistant",
@@ -304,6 +371,10 @@ async def stream_message(
         assistant_message=assistant_message,
         model_messages=model_messages,
         citations=[*retrieval.citations, *visual.citations],
+        user_id=user.id,
+        purpose="chat",
+        estimated_prompt_tokens=estimate_messages_tokens(model_messages),
+        max_output_tokens=global_settings.output_token_reserve,
     )
 
 
@@ -378,6 +449,7 @@ async def regenerate_message(
         system_prompt=system_prompt,
         current_user_parts=visual.user_parts,
     )
+    global_settings = await ensure_system_settings(session)
     assistant_message = Message(
         conversation_id=conversation_id,
         role="assistant",
@@ -395,6 +467,10 @@ async def regenerate_message(
         assistant_message=assistant_message,
         model_messages=model_messages,
         citations=[*retrieval.citations, *visual.citations],
+        user_id=user.id,
+        purpose="regenerate",
+        estimated_prompt_tokens=estimate_messages_tokens(model_messages),
+        max_output_tokens=global_settings.output_token_reserve,
     )
 
 

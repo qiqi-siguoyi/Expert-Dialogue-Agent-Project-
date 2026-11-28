@@ -45,6 +45,7 @@ describe("chat store", () => {
       {
         id: "c1",
         title: "待删除",
+        token_limit: 500000,
         last_message_at: null,
         created_at: "2026-01-01T00:00:00",
         updated_at: "2026-01-01T00:00:00",
@@ -82,6 +83,7 @@ describe("chat store", () => {
     store.current = {
       id: "conversation-1",
       title: "新对话",
+      token_limit: 500000,
       last_message_at: null,
       created_at: "2026-01-01T00:00:00",
       updated_at: "2026-01-01T00:00:00",

@@ -47,3 +47,18 @@ class AdminAuditRead(BaseModel):
 class AdminAuditList(BaseModel):
     items: list[AdminAuditRead]
     next_cursor: str | None = None
+
+
+class ConversationTokenLimitUpdate(BaseModel):
+    token_limit: int = Field(gt=0)
+
+
+class ConversationUsageRead(BaseModel):
+    conversation_id: uuid.UUID
+    token_limit: int
+    used_input_tokens: int
+    used_output_tokens: int
+    used_total_tokens: int
+    reserved_tokens: int
+    remaining_tokens: int
+    revision: int

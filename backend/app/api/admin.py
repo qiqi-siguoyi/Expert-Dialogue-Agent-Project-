@@ -7,12 +7,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import current_admin
 from app.core.database import get_db
-from app.models import AdminAuditLog, User
+from app.models import (
+    AdminAuditLog,
+    Conversation,
+    ConversationUsage,
+    User,
+)
 from app.schemas.admin import (
     AdminAuditList,
     AdminAuditRead,
     AdminUserList,
     AdminUserRead,
+    ConversationTokenLimitUpdate,
+    ConversationUsageRead,
     RejectUserRequest,
     UserStatus,
 )
@@ -23,6 +30,7 @@ from app.services.admin_users import (
     list_users,
     parse_cursor,
     reject_user,
+    record_admin_action,
 )
 
 router = APIRouter(
@@ -159,3 +167,60 @@ async def get_audit_logs(
         for audit, actor_name in rows[:limit]
     ]
     return AdminAuditList(items=items, next_cursor=next_cursor)
+
+
+@router.patch(
+    "/conversations/{conversation_id}/token-limit",
+    response_model=ConversationUsageRead,
+)
+async def update_conversation_token_limit(
+    conversation_id: uuid.UUID,
+    payload: ConversationTokenLimitUpdate,
+    request: Request,
+    admin: User = Depends(current_admin),
+    session: AsyncSession = Depends(get_db),
+) -> ConversationUsageRead:
+    conversation = await session.get(Conversation, conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="会话不存在")
+    usage = await session.scalar(
+        select(ConversationUsage).where(
+            ConversationUsage.conversation_id == conversation_id
+        )
+    )
+    if usage is None:
+        usage = ConversationUsage(conversation_id=conversation_id)
+        session.add(usage)
+        await session.flush()
+    previous_limit = conversation.token_limit
+    conversation.token_limit = payload.token_limit
+    record_admin_action(
+        session,
+        actor=admin,
+        action="conversation_quota_overridden",
+        target_type="conversation",
+        target_id=conversation_id,
+        change_summary={
+            "token_limit": {
+                "from": previous_limit,
+                "to": payload.token_limit,
+            }
+        },
+        source_ip=_source_ip(request),
+    )
+    await session.commit()
+    return ConversationUsageRead(
+        conversation_id=conversation_id,
+        token_limit=conversation.token_limit,
+        used_input_tokens=usage.used_input_tokens,
+        used_output_tokens=usage.used_output_tokens,
+        used_total_tokens=usage.used_total_tokens,
+        reserved_tokens=usage.reserved_tokens,
+        remaining_tokens=max(
+            0,
+            conversation.token_limit
+            - usage.used_total_tokens
+            - usage.reserved_tokens,
+        ),
+        revision=usage.revision,
+    )

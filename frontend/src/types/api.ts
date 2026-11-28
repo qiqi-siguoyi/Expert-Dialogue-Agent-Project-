@@ -42,6 +42,7 @@ export interface AdminAuditList {
 export interface Conversation {
   id: string;
   title: string;
+  token_limit: number;
   last_message_at: string | null;
   created_at: string;
   updated_at: string;
