@@ -46,3 +46,20 @@ def test_upload_rejects_unsupported_extension(client):
         files={"file": ("script.exe", b"MZ", "application/octet-stream")},
     )
     assert response.status_code == 415
+
+
+def test_upload_rejects_corrupt_image(client):
+    client.post(
+        "/api/auth/register",
+        json={
+            "email": "bad-image@example.com",
+            "display_name": "Bad image",
+            "password": "correct-horse-battery",
+        },
+    )
+    conversation_id = client.post("/api/conversations", json={}).json()["id"]
+    response = client.post(
+        f"/api/conversations/{conversation_id}/attachments",
+        files={"file": ("broken.png", b"not-an-image", "image/png")},
+    )
+    assert response.status_code == 415

@@ -26,6 +26,7 @@ from app.services.retrieval import (
     citation_to_dict,
     retrieve_chunks,
 )
+from app.services.visuals import load_image_context
 
 router = APIRouter(prefix="/conversations", tags=["messages"])
 
@@ -225,10 +226,36 @@ async def stream_message(
         conversation.id,
         content,
     )
+    visual = await load_image_context(
+        session,
+        request.app.state.storage,
+        conversation.id,
+        first_index=len(retrieval.citations) + 1,
+        max_images=(
+            request.app.state.settings.vision_max_images_per_message
+            if request.app.state.settings.multimodal_enabled
+            else 0
+        ),
+        detail=request.app.state.settings.vision_detail,
+        max_dimension=request.app.state.settings.vision_max_dimension,
+        jpeg_quality=request.app.state.settings.vision_jpeg_quality,
+        max_document_pages=request.app.state.settings.vision_pdf_max_pages,
+        document_dpi=request.app.state.settings.vision_pdf_dpi,
+    )
+    system_prompt = "\n\n".join(
+        block
+        for block in (
+            retrieval.prompt_block,
+            visual.prompt_block,
+            BASE_SYSTEM_PROMPT,
+        )
+        if block
+    )
     model_messages = build_model_messages(
         history,
         user_message,
-        system_prompt=retrieval.prompt_block or BASE_SYSTEM_PROMPT,
+        system_prompt=system_prompt,
+        current_user_parts=visual.user_parts,
     )
     assistant_message = Message(
         conversation_id=conversation.id,
@@ -247,7 +274,7 @@ async def stream_message(
         user_message=user_message,
         assistant_message=assistant_message,
         model_messages=model_messages,
-        citations=retrieval.citations,
+        citations=[*retrieval.citations, *visual.citations],
     )
 
 
@@ -291,10 +318,36 @@ async def regenerate_message(
         conversation_id,
         user_message.content,
     )
+    visual = await load_image_context(
+        session,
+        request.app.state.storage,
+        conversation_id,
+        first_index=len(retrieval.citations) + 1,
+        max_images=(
+            request.app.state.settings.vision_max_images_per_message
+            if request.app.state.settings.multimodal_enabled
+            else 0
+        ),
+        detail=request.app.state.settings.vision_detail,
+        max_dimension=request.app.state.settings.vision_max_dimension,
+        jpeg_quality=request.app.state.settings.vision_jpeg_quality,
+        max_document_pages=request.app.state.settings.vision_pdf_max_pages,
+        document_dpi=request.app.state.settings.vision_pdf_dpi,
+    )
+    system_prompt = "\n\n".join(
+        block
+        for block in (
+            retrieval.prompt_block,
+            visual.prompt_block,
+            BASE_SYSTEM_PROMPT,
+        )
+        if block
+    )
     model_messages = build_model_messages(
         history,
         user_message,
-        system_prompt=retrieval.prompt_block or BASE_SYSTEM_PROMPT,
+        system_prompt=system_prompt,
+        current_user_parts=visual.user_parts,
     )
     assistant_message = Message(
         conversation_id=conversation_id,
@@ -312,7 +365,7 @@ async def regenerate_message(
         user_message=user_message,
         assistant_message=assistant_message,
         model_messages=model_messages,
-        citations=retrieval.citations,
+        citations=[*retrieval.citations, *visual.citations],
     )
 
 

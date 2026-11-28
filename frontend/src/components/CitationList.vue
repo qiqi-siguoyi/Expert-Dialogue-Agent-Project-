@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, FileText } from "lucide-vue-next";
+import { ChevronDown, FileText, Image as ImageIcon } from "lucide-vue-next";
 
 import type { Citation } from "../types/api";
 
@@ -24,7 +24,12 @@ function relevance(score: number): string {
     >
       <summary>
         <span class="citation-index">[{{ citation.index }}]</span>
-        <FileText :size="14" aria-hidden="true" />
+        <ImageIcon
+          v-if="citation.kind === 'image'"
+          :size="14"
+          aria-hidden="true"
+        />
+        <FileText v-else :size="14" aria-hidden="true" />
         <span class="citation-name">{{ citation.attachment_name }}</span>
         <span class="citation-score">{{ relevance(citation.score) }}</span>
         <ChevronDown class="citation-chevron" :size="14" />

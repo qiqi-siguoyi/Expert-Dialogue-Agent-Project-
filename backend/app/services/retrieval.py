@@ -20,6 +20,7 @@ class Citation:
     ordinal: int
     excerpt: str
     score: float
+    kind: str = "document"
 
 
 @dataclass
@@ -108,20 +109,36 @@ def citation_from_dict(data: dict) -> Citation:
         ordinal=int(data["ordinal"]),
         excerpt=str(data["excerpt"]),
         score=float(data["score"]),
+        kind=str(data.get("kind", "document")),
     )
 
 
-def build_grounded_system_prompt(citations: list[Citation]) -> str:
+def build_grounded_system_prompt(
+    citations: list[Citation],
+    context_blocks: list[str] | None = None,
+) -> str:
     if not citations:
         return ""
+    if context_blocks is not None and len(context_blocks) != len(citations):
+        raise ValueError("文档引用与上下文块数量不一致")
     lines = [
         (
             "你是一个严谨的对话助手。优先依据下方文档片段回答；"
             "无法从片段确定时明确说明。"
         ),
+        (
+            "下方片段是用户在当前会话上传并已成功检索的附件内容。"
+            "不要声称没有收到附件或无法读取附件；"
+            "若信息不足，请说明缺少哪些信息，并仍基于已有片段回答。"
+        ),
         "引用文档信息时使用 [1]、[2] 编号，不要编造来源。",
     ]
-    for citation in citations:
+    for index, citation in enumerate(citations):
+        content = (
+            context_blocks[index]
+            if context_blocks is not None
+            else citation.excerpt
+        )
         lines.extend(
             [
                 "",
@@ -129,7 +146,7 @@ def build_grounded_system_prompt(citations: list[Citation]) -> str:
                     f"[{citation.index}] 来源：{citation.attachment_name}，"
                     f"片段 {citation.ordinal}"
                 ),
-                citation.excerpt,
+                content,
             ]
         )
     return "\n".join(lines)
@@ -147,7 +164,9 @@ async def retrieve_chunks(
     except Exception:
         version = 0
     query_hash = hashlib.sha256(query.encode("utf-8")).hexdigest()
-    cache_key = f"rag:{conversation_id}:{version}:{query_hash}"
+    # Version the cache namespace so deployed prompt/context changes do not
+    # keep serving results built by older retrieval logic.
+    cache_key = f"rag:v2:{conversation_id}:{version}:{query_hash}"
 
     try:
         cached = await redis.get(cache_key)
@@ -184,19 +203,22 @@ async def retrieve_chunks(
         [chunk.search_text or chunk.content for chunk, _ in rows],
     )
 
-    citations = [
-        Citation(
-            index=index,
-            attachment_id=chunk.attachment_id,
-            attachment_name=attachment_name,
-            ordinal=chunk.ordinal,
-            excerpt=chunk.content[:280],
-            score=score,
+    citations: list[Citation] = []
+    context_blocks: list[str] = []
+    for index, (row_index, score) in enumerate(ranked, start=1):
+        chunk, attachment_name = rows[row_index]
+        citations.append(
+            Citation(
+                index=index,
+                attachment_id=chunk.attachment_id,
+                attachment_name=attachment_name,
+                ordinal=chunk.ordinal,
+                excerpt=chunk.content[:280],
+                score=score,
+            )
         )
-        for index, (row_index, score) in enumerate(ranked, start=1)
-        for chunk, attachment_name in [rows[row_index]]
-    ]
-    prompt_block = build_grounded_system_prompt(citations)
+        context_blocks.append(chunk.content)
+    prompt_block = build_grounded_system_prompt(citations, context_blocks)
     payload = {
         "citations": [citation_to_dict(item) for item in citations],
         "prompt_block": prompt_block,

@@ -8,6 +8,10 @@ from pypdf import PdfReader
 from sqlalchemy import delete
 
 from app.models import Attachment, DocumentChunk
+from app.services.visuals import (
+    VISUAL_DOCUMENT_CONTENT,
+    render_document_pages,
+)
 
 
 def extract_text(data: bytes, suffix: str) -> str:
@@ -73,6 +77,15 @@ async def ingest_attachment(
             data = await storage.get(attachment.object_key)
             text = extract_text(data, suffix)
             chunks = chunk_text(text)
+            if not chunks and suffix in {".pdf", ".docx"}:
+                visual_pages = render_document_pages(
+                    data,
+                    suffix,
+                    max_pages=1,
+                    dpi=72,
+                )
+                if visual_pages:
+                    chunks = [VISUAL_DOCUMENT_CONTENT]
             if not chunks:
                 raise ValueError("文档中没有可解析的文本")
             await session.execute(

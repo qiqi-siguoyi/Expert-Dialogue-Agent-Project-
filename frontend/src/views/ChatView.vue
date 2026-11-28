@@ -136,7 +136,7 @@ async function attachFile(file: File): Promise<void> {
 
       <ChatComposer
         :is-streaming="chat.isStreaming"
-        :attachments="chat.attachments"
+        :attachments="chat.activeAttachments"
         :uploading-count="chat.uploadingCount"
         @send="sendMessage"
         @stop="chat.stopStreaming"

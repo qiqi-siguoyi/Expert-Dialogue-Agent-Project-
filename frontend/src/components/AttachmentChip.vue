@@ -26,7 +26,7 @@ const statusLabel = computed(() => {
     case "processing":
       return "正在解析";
     case "ready":
-      return props.attachment.kind === "image" ? "可预览" : "可提问";
+      return props.attachment.kind === "image" ? "可分析" : "可提问";
     case "failed":
       return "处理失败，请删除后重新上传";
   }

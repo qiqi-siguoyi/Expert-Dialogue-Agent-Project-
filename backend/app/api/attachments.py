@@ -21,6 +21,7 @@ from app.models import Attachment, Conversation, User
 from app.schemas.attachment import AttachmentRead
 from app.services.conversations import require_conversation
 from app.services.storage import validate_upload
+from app.services.visuals import prepare_image
 
 router = APIRouter(tags=["attachments"])
 
@@ -65,6 +66,11 @@ async def upload_attachment(
         len(data),
         settings.max_upload_mb,
     )
+    if kind == "image":
+        try:
+            prepare_image(data, max_dimension=1, jpeg_quality=1)
+        except ValueError as exc:
+            raise HTTPException(status_code=415, detail="图片文件无法读取") from exc
     original_name = Path(file.filename or "").name
     object_key = f"conversations/{conversation.id}/{uuid.uuid4()}{suffix}"
     content_type = file.content_type or "application/octet-stream"

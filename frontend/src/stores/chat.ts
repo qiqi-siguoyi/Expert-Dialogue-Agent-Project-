@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import { ApiError, apiRequest } from "../services/api";
 import { streamChat } from "../services/stream";
@@ -77,6 +77,12 @@ export const useChatStore = defineStore("chat", () => {
   const lastStreamError = ref("");
   const lastStreamRetryable = ref(false);
   const attachments = ref<Attachment[]>([]);
+  const activeAttachmentIds = ref<string[]>([]);
+  const activeAttachments = computed(() =>
+    attachments.value.filter((attachment) =>
+      activeAttachmentIds.value.includes(attachment.id),
+    ),
+  );
   const uploadingCount = ref(0);
   const pollTimer = ref<number | null>(null);
   let pollStartedAt = 0;
@@ -174,6 +180,7 @@ export const useChatStore = defineStore("chat", () => {
   async function selectConversation(id: string): Promise<void> {
     stopAttachmentPolling();
     attachments.value = [];
+    activeAttachmentIds.value = [];
     let conversation =
       conversations.value.find((item) => item.id === id) ?? null;
     loadingMessages.value = true;
@@ -201,6 +208,7 @@ export const useChatStore = defineStore("chat", () => {
     body: Record<string, unknown>,
     temporaryUserId: string,
     temporaryAssistantId: string,
+    onAccepted?: () => void,
   ): Promise<void> {
     const controller = new AbortController();
     abortController.value = controller;
@@ -214,6 +222,7 @@ export const useChatStore = defineStore("chat", () => {
         body,
         {
           onMeta(payload: StreamMeta) {
+            onAccepted?.();
             const userMessage = messageById(temporaryUserId);
             if (userMessage) userMessage.id = payload.user_message_id;
             const assistant = messageById(temporaryAssistantId);
@@ -324,6 +333,9 @@ export const useChatStore = defineStore("chat", () => {
       { content: text },
       temporaryUserId,
       temporaryAssistantId,
+      () => {
+        activeAttachmentIds.value = [];
+      },
     );
   }
 
@@ -490,6 +502,10 @@ export const useChatStore = defineStore("chat", () => {
         uploaded,
         ...attachments.value.filter((item) => item.id !== uploaded.id),
       ];
+      activeAttachmentIds.value = [
+        ...activeAttachmentIds.value.filter((id) => id !== uploaded.id),
+        uploaded.id,
+      ];
       toast.success(`${file.name} 已上传`);
       if (uploaded.kind === "document") {
         pollProcessingAttachments(conversation.id);
@@ -512,6 +528,9 @@ export const useChatStore = defineStore("chat", () => {
       });
       attachments.value = attachments.value.filter(
         (attachment) => attachment.id !== id,
+      );
+      activeAttachmentIds.value = activeAttachmentIds.value.filter(
+        (attachmentId) => attachmentId !== id,
       );
       toast.success("附件已删除");
       if (
@@ -566,6 +585,7 @@ export const useChatStore = defineStore("chat", () => {
   function clearCurrent(): void {
     stopAttachmentPolling();
     attachments.value = [];
+    activeAttachmentIds.value = [];
     current.value = null;
     messages.value = [];
   }
@@ -595,6 +615,7 @@ export const useChatStore = defineStore("chat", () => {
     regenerateLast,
     editMessage,
     attachments,
+    activeAttachments,
     uploadingCount,
     uploadAttachment,
     loadAttachments,

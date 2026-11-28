@@ -25,6 +25,7 @@ export interface Citation {
   ordinal: number;
   excerpt: string;
   score: number;
+  kind?: "document" | "image";
 }
 
 export type MessageRole = "user" | "assistant";

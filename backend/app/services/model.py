@@ -2,7 +2,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 import httpx
 
@@ -26,7 +26,7 @@ class ModelStreamChunk:
 class ChatModel(Protocol):
     def stream(
         self,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         model: str,
         *,
         temperature: float = 0.7,
@@ -40,7 +40,7 @@ class MockChatModel:
 
     async def stream(
         self,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         model: str,
         *,
         temperature: float = 0.7,
@@ -67,7 +67,7 @@ class DeepSeekClient:
 
     async def stream(
         self,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         model: str,
         *,
         temperature: float = 0.7,

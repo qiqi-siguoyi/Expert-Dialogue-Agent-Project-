@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, datetime
+from typing import Any
 
 from app.models import Message
 
@@ -24,9 +25,10 @@ def build_model_messages(
     history: list[Message],
     current_user_message: Message,
     system_prompt: str = BASE_SYSTEM_PROMPT,
-) -> list[dict[str, str]]:
+    current_user_parts: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     budget = MODEL_CONTEXT_CHAR_BUDGET - len(system_prompt)
-    selected: list[dict[str, str]] = []
+    selected: list[dict[str, Any]] = []
 
     current_content = current_user_message.content
     budget -= len(current_content)
@@ -40,7 +42,13 @@ def build_model_messages(
         budget -= len(message.content)
 
     selected.reverse()
-    selected.append({"role": "user", "content": current_content})
+    content: str | list[dict[str, Any]] = current_content
+    if current_user_parts:
+        content = [
+            {"type": "text", "text": current_content},
+            *current_user_parts,
+        ]
+    selected.append({"role": "user", "content": content})
     return [{"role": "system", "content": system_prompt}, *selected]
 
 

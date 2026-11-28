@@ -63,6 +63,9 @@ $docker = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
 ## 模型配置
 
 - 真实模型：设置 `DEEPSEEK_API_KEY`，并保持 `DEEPSEEK_MOCK=false`。
+- 图片理解：`DEEPSEEK_MODEL` 必须是支持图片输入的多模态模型。
+- 视觉限制：默认每轮最多 6 张图片、长边 2048 px、JPEG 质量 85。
+- 扫描 PDF：默认渲染前 6 页，分辨率 160 DPI。
 - 演示与自动化测试：设置 `DEEPSEEK_MOCK=true`，回复固定为“这是本地演示回复。”。
 - API Key 只在后端读取，不会发送给浏览器或写入日志。
 
@@ -72,7 +75,9 @@ $docker = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
 - 图片：PNG、JPG/JPEG、WEBP、GIF
 - 单文件上限：20 MB
 
-文档由 ARQ Worker 异步抽取并按约 800 字切块、120 字重叠。图片只保存与预览，不进行视觉理解。
+文档由 ARQ Worker 异步抽取并按约 800 字切块、120 字重叠。普通图片和没有文本层的 PDF、DOCX 会以视觉内容送入多模态模型。图片发送前会校正方向、缩放并转换为 JPEG。
+
+模型服务需要兼容 OpenAI Chat Completions 的多模态 `content` 数组。图片通过 Base64 Data URL 发送；原始文件仍保存在私有 MinIO 中，不会生成公开链接。
 
 ## 本地开发
 
@@ -121,6 +126,7 @@ HTML 报告写入 `frontend/playwright-report/`，失败时的 trace 与截图�
 - 注册、流式回复、刷新后恢复历史
 - 390 px 移动端侧栏与输入区
 - Markdown 上传、异步索引、文档引用展开和刷新恢复
+- 图片、扫描 PDF 和图片型 DOCX 的视觉问答与引用
 
 ## 持久化与重置
 
