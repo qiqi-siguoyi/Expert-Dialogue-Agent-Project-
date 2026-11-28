@@ -2,7 +2,10 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, Uuid
+from sqlalchemy.dialects.mysql import DATETIME as MySQLDateTime
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+TimestampDateTime = DateTime().with_variant(MySQLDateTime(fsp=6), "mysql")
 
 
 def utcnow() -> datetime:
@@ -14,8 +17,8 @@ class Base(DeclarativeBase):
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utcnow, nullable=False
+        TimestampDateTime, default=utcnow, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utcnow, onupdate=utcnow, nullable=False
+        TimestampDateTime, default=utcnow, onupdate=utcnow, nullable=False
     )

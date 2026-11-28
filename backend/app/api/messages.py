@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import current_user
@@ -181,7 +181,11 @@ async def list_messages(
     statement = (
         select(Message)
         .where(Message.conversation_id == conversation_id)
-        .order_by(Message.created_at.asc())
+        .order_by(
+            Message.created_at.asc(),
+            case((Message.role == "user", 0), else_=1),
+            Message.id.asc(),
+        )
     )
     items = list((await session.scalars(statement)).all())
     return MessageList(

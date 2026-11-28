@@ -1,0 +1,126 @@
+# Astra Chat
+
+Astra Chat 是一个可本地部署的多用户对话 Agent Web 应用。它提供流式回复、持久会话历史、文档上传与抽取、基于文档片段的引用回答，以及浅色/深色主题。
+
+## 技术架构
+
+```mermaid
+flowchart LR
+  Browser[Vue 3 SPA] --> Nginx[Nginx / 前端容器]
+  Nginx --> API[FastAPI]
+  API --> MySQL[(MySQL 8)]
+  API --> Redis[(Redis 7)]
+  API --> MinIO[(MinIO)]
+  API --> Model[DeepSeek API]
+  API --> Queue[ARQ 队列]
+  Queue --> Worker[ARQ Worker]
+  Worker --> MySQL
+  Worker --> MinIO
+```
+
+MySQL 是会话、消息、附件和文档片段的唯一业务数据源。Redis 保存登录会话白名单、取消标记、限流、RAG 缓存和任务队列。MinIO 桶保持私有，文件下载统一经过后端鉴权。
+
+## 前置条件
+
+- Docker Desktop（含 Compose）
+- 本地开发：Python 3.12、Node.js 24
+- 可选：可用的 DeepSeek API Key
+
+## 启动完整应用
+
+```powershell
+Copy-Item .env.example .env
+# 在 .env 中填写 DEEPSEEK_API_KEY，或保持 DEEPSEEK_MOCK=true 使用演示回复
+docker compose up -d --build
+```
+
+若 Docker CLI 不在 `PATH`，可使用：
+
+```powershell
+$docker = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
+& $docker compose up -d --build
+```
+
+服务地址：
+
+- 应用：`http://localhost:8080`
+- OpenAPI：`http://localhost:8000/docs`
+- MinIO Console：`http://localhost:9001`
+- 就绪检查：`http://localhost:8080/health/ready`
+
+首次打开应用后直接注册账号。账号只保存在本地 MySQL 数据卷中。
+
+## 模型配置
+
+- 真实模型：设置 `DEEPSEEK_API_KEY`，并保持 `DEEPSEEK_MOCK=false`。
+- 演示与自动化测试：设置 `DEEPSEEK_MOCK=true`，回复固定为“这是本地演示回复。”。
+- API Key 只在后端读取，不会发送给浏览器或写入日志。
+
+## 文件支持
+
+- 文档：PDF、DOCX、TXT、Markdown
+- 图片：PNG、JPG/JPEG、WEBP、GIF
+- 单文件上限：20 MB
+
+文档由 ARQ Worker 异步抽取并按约 800 字切块、120 字重叠。图片只保存与预览，不进行视觉理解。
+
+## 本地开发
+
+后端：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".\backend[dev]"
+Set-Location backend
+..\.venv\Scripts\alembic.exe upgrade head
+..\.venv\Scripts\uvicorn.exe app.main:app --reload
+```
+
+前端：
+
+```powershell
+npm install --prefix frontend
+npm run dev --prefix frontend
+```
+
+Vite 将 `/api` 与 `/health` 代理到 `http://localhost:8000`。
+
+## 测试
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests -v
+npm test --prefix frontend
+npm run typecheck --prefix frontend
+npm run build --prefix frontend
+docker compose config --quiet
+```
+
+Playwright 验收测试与报告输出方式将在最终测试配置中补充。
+
+## 持久化与重置
+
+Compose 创建三个命名卷：
+
+- `astra-chat_mysql_data`
+- `astra-chat_redis_data`
+- `astra-chat_minio_data`
+
+停止服务不会删除数据：
+
+```powershell
+docker compose down
+```
+
+只有在确认要清空全部本地数据时，才执行以下命令；它会永久删除对话、用户、上传文件和缓存：
+
+```powershell
+docker compose down -v
+```
+
+## 常见问题
+
+- Docker daemon 未运行：先启动 Docker Desktop，再执行 `docker version`。
+- MySQL 端口冲突：修改 `.env` 中的 `MYSQL_PORT`，或停止占用 3306 端口的服务。
+- MinIO 凭据错误：确认 `MINIO_ROOT_USER`、`MINIO_ROOT_PASSWORD` 与 `.env` 一致。
+- 未设置模型 Key：健康检查仍可通过，聊天会返回明确的“未配置模型”提示。
+- 登录后立即 401：确认通过 `http://localhost:8080` 或 `http://localhost:5173` 访问，并检查 `CORS_ORIGINS` 是否包含当前来源。
