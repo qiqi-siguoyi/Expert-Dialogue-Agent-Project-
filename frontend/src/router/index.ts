@@ -117,11 +117,19 @@ router.beforeEach(async (to) => {
     try {
       await auth.bootstrap();
     } catch {
-      if (to.name !== "login") return { name: "login" };
+      if (to.name !== "login") {
+        return {
+          name: "login",
+          query: { redirect: to.fullPath },
+        };
+      }
     }
   }
   if (!auth.user && !to.meta.public) {
-    return { name: "login" };
+    return {
+      name: "login",
+      query: { redirect: to.fullPath },
+    };
   }
   if (
     to.matched.some((record) => record.meta.requiresAdmin) &&

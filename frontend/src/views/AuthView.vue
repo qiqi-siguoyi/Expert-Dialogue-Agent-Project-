@@ -9,7 +9,7 @@ import {
   UserRound,
 } from "lucide-vue-next";
 import { computed, reactive, ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import { ApiError } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -18,6 +18,7 @@ import SceneryBackdrop from "../components/SceneryBackdrop.vue";
 type Mode = "login" | "register";
 
 const router = useRouter();
+const route = useRoute();
 const auth = useAuthStore();
 const mode = ref<Mode>("login");
 const showPassword = ref(false);
@@ -37,6 +38,20 @@ const errors = reactive({
 });
 
 const isRegister = computed(() => mode.value === "register");
+const redirectTarget = computed(() => {
+  const value = route.query.redirect;
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    value.startsWith("//")
+  ) {
+    return "/";
+  }
+  return value;
+});
+const isAdminLogin = computed(
+  () => !isRegister.value && redirectTarget.value.startsWith("/admin"),
+);
 const submitLabel = computed(() =>
   isRegister.value ? "创建账号" : "登录",
 );
@@ -74,7 +89,7 @@ async function submit(): Promise<void> {
       registrationComplete.value = true;
     } else {
       await auth.login(form.email.trim(), form.password);
-      await router.replace("/");
+      await router.replace(redirectTarget.value);
     }
   } catch (error) {
     if (error instanceof ApiError) {
@@ -114,20 +129,35 @@ function openRegistrationStatus(): void {
       </div>
 
       <div class="auth-intro">
-        <p class="eyebrow">专注的对话工作台</p>
+        <p class="eyebrow">
+          {{ isAdminLogin ? "管理员入口" : "专注的对话工作台" }}
+        </p>
         <h1 id="auth-title">
-          {{ isRegister ? "开始一段新对话" : "欢迎回来" }}
+          {{
+            isRegister
+              ? "开始一段新对话"
+              : isAdminLogin
+                ? "管理员登录"
+                : "欢迎回来"
+          }}
         </h1>
         <p>
           {{
             isRegister
               ? "创建账号，整理思路，并从你的文档中找到答案。"
+              : isAdminLogin
+                ? "使用管理员账号登录，完成后自动返回管理后台。"
               : "登录后继续你的历史对话与文档工作。"
           }}
         </p>
       </div>
 
-      <div class="auth-tabs" role="tablist" aria-label="账号操作">
+      <div
+        v-if="!isAdminLogin"
+        class="auth-tabs"
+        role="tablist"
+        aria-label="账号操作"
+      >
         <button
           type="button"
           role="tab"
@@ -254,7 +284,10 @@ function openRegistrationStatus(): void {
         </button>
       </form>
 
-      <p v-if="!registrationComplete" class="auth-switch">
+      <p
+        v-if="!registrationComplete && !isAdminLogin"
+        class="auth-switch"
+      >
         {{ isRegister ? "已经有账号？" : "还没有账号？" }}
         <button
           type="button"
