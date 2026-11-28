@@ -1,0 +1,219 @@
+<script setup lang="ts">
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  Sparkles,
+  UserRound,
+} from "lucide-vue-next";
+import { computed, reactive, ref } from "vue";
+import { useRouter } from "vue-router";
+
+import { ApiError } from "../services/api";
+import { useAuthStore } from "../stores/auth";
+
+type Mode = "login" | "register";
+
+const router = useRouter();
+const auth = useAuthStore();
+const mode = ref<Mode>("login");
+const showPassword = ref(false);
+const serverError = ref("");
+const form = reactive({
+  email: "",
+  displayName: "",
+  password: "",
+});
+const errors = reactive({
+  email: "",
+  displayName: "",
+  password: "",
+});
+
+const isRegister = computed(() => mode.value === "register");
+const submitLabel = computed(() =>
+  isRegister.value ? "创建账号" : "登录",
+);
+
+function setMode(nextMode: Mode): void {
+  mode.value = nextMode;
+  serverError.value = "";
+  errors.displayName = "";
+}
+
+function validate(): boolean {
+  errors.email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+    ? ""
+    : "请输入有效邮箱";
+  errors.displayName =
+    isRegister.value && !form.displayName.trim() ? "请输入昵称" : "";
+  errors.password =
+    form.password.length >= 8 ? "" : "密码至少需要 8 个字符";
+  return !errors.email && !errors.displayName && !errors.password;
+}
+
+async function submit(): Promise<void> {
+  serverError.value = "";
+  if (!validate()) return;
+  try {
+    if (isRegister.value) {
+      await auth.register(
+        form.email.trim(),
+        form.displayName.trim(),
+        form.password,
+      );
+    } else {
+      await auth.login(form.email.trim(), form.password);
+    }
+    await router.replace("/");
+  } catch (error) {
+    serverError.value =
+      error instanceof ApiError ? error.message : "连接服务失败，请稍后重试";
+  }
+}
+</script>
+
+<template>
+  <main class="auth-shell">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <Sparkles :size="24" :stroke-width="1.8" />
+        </span>
+        <span>Astra Chat</span>
+      </div>
+
+      <div class="auth-intro">
+        <p class="eyebrow">专注的对话工作台</p>
+        <h1 id="auth-title">
+          {{ isRegister ? "开始一段新对话" : "欢迎回来" }}
+        </h1>
+        <p>
+          {{
+            isRegister
+              ? "创建账号，整理思路，并从你的文档中找到答案。"
+              : "登录后继续你的历史对话与文档工作。"
+          }}
+        </p>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="账号操作">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="mode === 'login'"
+          :class="{ active: mode === 'login' }"
+          @click="setMode('login')"
+        >
+          登录
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="mode === 'register'"
+          :class="{ active: mode === 'register' }"
+          @click="setMode('register')"
+        >
+          注册
+        </button>
+      </div>
+
+      <form class="auth-form" novalidate @submit.prevent="submit">
+        <label class="field">
+          <span>邮箱</span>
+          <span class="field-control" :class="{ invalid: errors.email }">
+            <Mail :size="18" aria-hidden="true" />
+            <input
+              v-model="form.email"
+              type="email"
+              name="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              :aria-invalid="Boolean(errors.email)"
+            />
+          </span>
+          <small v-if="errors.email" class="field-error">
+            {{ errors.email }}
+          </small>
+        </label>
+
+        <label v-if="isRegister" class="field">
+          <span>昵称</span>
+          <span
+            class="field-control"
+            :class="{ invalid: errors.displayName }"
+          >
+            <UserRound :size="18" aria-hidden="true" />
+            <input
+              v-model="form.displayName"
+              type="text"
+              name="displayName"
+              autocomplete="nickname"
+              maxlength="80"
+              placeholder="怎么称呼你"
+              :aria-invalid="Boolean(errors.displayName)"
+            />
+          </span>
+          <small v-if="errors.displayName" class="field-error">
+            {{ errors.displayName }}
+          </small>
+        </label>
+
+        <label class="field">
+          <span>密码</span>
+          <span class="field-control" :class="{ invalid: errors.password }">
+            <LockKeyhole :size="18" aria-hidden="true" />
+            <input
+              v-model="form.password"
+              :type="showPassword ? 'text' : 'password'"
+              name="password"
+              :autocomplete="isRegister ? 'new-password' : 'current-password'"
+              placeholder="至少 8 个字符"
+              :aria-invalid="Boolean(errors.password)"
+            />
+            <button
+              type="button"
+              class="icon-button field-action"
+              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              @click="showPassword = !showPassword"
+            >
+              <EyeOff v-if="showPassword" :size="18" />
+              <Eye v-else :size="18" />
+            </button>
+          </span>
+          <small v-if="errors.password" class="field-error">
+            {{ errors.password }}
+          </small>
+        </label>
+
+        <p v-if="serverError" class="form-error" role="alert">
+          {{ serverError }}
+        </p>
+
+        <button
+          type="submit"
+          class="primary-button auth-submit"
+          :disabled="auth.loading"
+        >
+          <span>{{ auth.loading ? "请稍候…" : submitLabel }}</span>
+          <ArrowRight v-if="!auth.loading" :size="18" aria-hidden="true" />
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        {{ isRegister ? "已经有账号？" : "还没有账号？" }}
+        <button
+          type="button"
+          @click="setMode(isRegister ? 'login' : 'register')"
+        >
+          {{ isRegister ? "直接登录" : "立即注册" }}
+        </button>
+      </p>
+    </section>
+    <p class="auth-footnote">
+      你的上传文件保持私密，只会用于当前账号的对话。
+    </p>
+  </main>
+</template>

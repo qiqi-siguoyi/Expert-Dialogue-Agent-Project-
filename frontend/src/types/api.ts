@@ -1,0 +1,87 @@
+export interface User {
+  id: string;
+  email: string;
+  display_name: string;
+  created_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  last_message_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationList {
+  items: Conversation[];
+  next_cursor: string | null;
+}
+
+export interface Citation {
+  index: number;
+  attachment_id: string;
+  attachment_name: string;
+  ordinal: number;
+  excerpt: string;
+  score: number;
+}
+
+export type MessageRole = "user" | "assistant";
+export type MessageStatus = "pending" | "completed" | "stopped" | "failed";
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  role: MessageRole;
+  content: string;
+  status: MessageStatus;
+  model: string | null;
+  error_code: string | null;
+  created_at: string;
+  citations: Citation[];
+}
+
+export interface MessageList {
+  items: Message[];
+}
+
+export type AttachmentKind = "document" | "image";
+export type AttachmentStatus =
+  | "uploaded"
+  | "processing"
+  | "ready"
+  | "failed";
+
+export interface Attachment {
+  id: string;
+  conversation_id: string;
+  original_name: string;
+  content_type: string;
+  size_bytes: number;
+  kind: AttachmentKind;
+  status: AttachmentStatus;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StreamMeta {
+  stream_id: string;
+  user_message_id: string;
+  assistant_message_id: string;
+  model: string;
+  citations: Citation[];
+}
+
+export interface StreamDone {
+  message_id: string;
+  status: MessageStatus;
+  usage: Record<string, number> | null;
+}
+
+export interface StreamError {
+  code: string;
+  message: string;
+  retryable: boolean;
+}
