@@ -13,14 +13,38 @@ from app.models.user import User
 __all__ = [
     "Attachment",
     "AdminAuditLog",
+    "Agent",
+    "AgentAssignment",
+    "AgentMcpTool",
+    "AgentSkill",
+    "AgentTool",
     "Base",
     "Conversation",
     "ConversationMemory",
     "ConversationUsage",
+    "DEFAULT_AGENT_ID",
     "DocumentChunk",
     "Message",
+    "McpServer",
+    "McpTool",
     "RuntimeModelConfig",
+    "Skill",
+    "BuiltinTool",
     "SystemSettings",
     "TokenUsageEvent",
     "User",
 ]
+from app.models.agent import (
+    DEFAULT_AGENT_ID,
+    Agent,
+    AgentAssignment,
+)
+from app.models.agent_resources import (
+    AgentMcpTool,
+    AgentSkill,
+    AgentTool,
+    BuiltinTool,
+    McpServer,
+    McpTool,
+    Skill,
+)

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import ForeignKey, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.models.agent import DEFAULT_AGENT_ID
 from app.models.base import Base, TimestampDateTime
 
 if TYPE_CHECKING:
@@ -18,6 +19,13 @@ class Conversation(Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    agent_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("agents.id", ondelete="RESTRICT"),
+        default=DEFAULT_AGENT_ID,
+        nullable=False,
+        index=True,
     )
     title: Mapped[str] = mapped_column(String(120), default="新对话")
     token_limit: Mapped[int] = mapped_column(

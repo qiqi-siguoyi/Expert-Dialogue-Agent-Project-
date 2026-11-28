@@ -21,6 +21,10 @@ from app.services.conversations import (
     require_conversation,
 )
 from app.services.system_settings import ensure_system_settings
+from app.services.agent_registry import (
+    ensure_default_agent,
+    require_agent_access,
+)
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -70,9 +74,16 @@ async def create_conversation(
     session: AsyncSession = Depends(get_db),
 ) -> Conversation:
     global_settings = await ensure_system_settings(session)
+    default_agent = await ensure_default_agent(session)
+    agent = (
+        await require_agent_access(session, user, payload.agent_id)
+        if payload.agent_id is not None
+        else default_agent
+    )
     conversation = Conversation(
         user_id=user.id,
         title=payload.title.strip(),
+        agent_id=agent.id,
         token_limit=global_settings.default_conversation_token_limit,
     )
     session.add(conversation)

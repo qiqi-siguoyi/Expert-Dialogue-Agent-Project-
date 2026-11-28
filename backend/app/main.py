@@ -72,6 +72,11 @@ def create_app(
 
         async with sessionmaker() as session:
             await ensure_bootstrap_admin(session, app_settings)
+        from app.services.agent_registry import ensure_default_agent
+
+        async with sessionmaker() as session:
+            await ensure_default_agent(session)
+            await session.commit()
         from app.services.system_settings import ensure_system_settings
 
         async with sessionmaker() as session:

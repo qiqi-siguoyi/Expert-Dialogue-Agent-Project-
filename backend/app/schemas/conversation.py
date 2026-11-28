@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ConversationCreate(BaseModel):
     title: str = Field(default="新对话", min_length=1, max_length=120)
+    agent_id: uuid.UUID | None = None
 
 
 class ConversationUpdate(BaseModel):
@@ -17,6 +18,7 @@ class ConversationRead(BaseModel):
 
     id: uuid.UUID
     title: str
+    agent_id: uuid.UUID
     token_limit: int
     last_message_at: datetime | None
     created_at: datetime
