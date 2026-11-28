@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 import AuthView from "../views/AuthView.vue";
 import ChatView from "../views/ChatView.vue";
+import RegistrationStatusView from "../views/RegistrationStatusView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -11,6 +12,13 @@ const router = createRouter({
       path: "/login",
       name: "login",
       component: AuthView,
+      meta: { public: true },
+    },
+    {
+      path: "/registration-status",
+      name: "registration-status",
+      component: RegistrationStatusView,
+      meta: { public: true },
     },
     {
       path: "/",
@@ -38,7 +46,7 @@ router.beforeEach(async (to) => {
       if (to.name !== "login") return { name: "login" };
     }
   }
-  if (!auth.user && to.name !== "login") {
+  if (!auth.user && !to.meta.public) {
     return { name: "login" };
   }
   if (auth.user && to.name === "login") {

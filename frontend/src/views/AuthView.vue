@@ -21,6 +21,9 @@ const auth = useAuthStore();
 const mode = ref<Mode>("login");
 const showPassword = ref(false);
 const serverError = ref("");
+const registrationComplete = ref(false);
+const registeredEmail = ref("");
+const reapplyAvailable = ref(false);
 const form = reactive({
   email: "",
   displayName: "",
@@ -40,6 +43,8 @@ const submitLabel = computed(() =>
 function setMode(nextMode: Mode): void {
   mode.value = nextMode;
   serverError.value = "";
+  registrationComplete.value = false;
+  reapplyAvailable.value = false;
   errors.displayName = "";
 }
 
@@ -59,19 +64,40 @@ async function submit(): Promise<void> {
   if (!validate()) return;
   try {
     if (isRegister.value) {
-      await auth.register(
+      const user = await auth.register(
         form.email.trim(),
         form.displayName.trim(),
         form.password,
       );
+      registeredEmail.value = user.email;
+      registrationComplete.value = true;
     } else {
       await auth.login(form.email.trim(), form.password);
+      await router.replace("/");
     }
-    await router.replace("/");
   } catch (error) {
+    if (error instanceof ApiError) {
+      reapplyAvailable.value = error.code === "registration_rejected";
+      serverError.value =
+        error.code === "registration_pending"
+          ? "账号正在等待管理员审批。"
+          : error.code === "registration_rejected"
+            ? `申请未通过${error.reason ? `：${error.reason}` : "，可修改资料后重新提交。"}`
+            : error.code === "account_disabled"
+              ? `账号已被停用${error.reason ? `：${error.reason}` : "。"}`
+              : error.message;
+      return;
+    }
     serverError.value =
-      error instanceof ApiError ? error.message : "连接服务失败，请稍后重试";
+      "连接服务失败，请稍后重试";
   }
+}
+
+function openRegistrationStatus(): void {
+  void router.push({
+    name: "registration-status",
+    query: { email: registeredEmail.value || form.email.trim() },
+  });
 }
 </script>
 
@@ -120,7 +146,20 @@ async function submit(): Promise<void> {
         </button>
       </div>
 
-      <form class="auth-form" novalidate @submit.prevent="submit">
+      <div v-if="registrationComplete" class="form-success" role="status">
+        <strong>申请已提交</strong>
+        <p>管理员审批通过后即可登录。请使用注册邮箱查看处理状态。</p>
+        <button type="button" class="secondary-button" @click="openRegistrationStatus">
+          查看申请状态与重新提交
+        </button>
+      </div>
+
+      <form
+        v-else
+        class="auth-form"
+        novalidate
+        @submit.prevent="submit"
+      >
         <div class="field">
           <label for="auth-email">邮箱</label>
           <span class="field-control" :class="{ invalid: errors.email }">
@@ -194,6 +233,14 @@ async function submit(): Promise<void> {
         <p v-if="serverError" class="form-error" role="alert">
           {{ serverError }}
         </p>
+        <button
+          v-if="reapplyAvailable"
+          type="button"
+          class="text-button"
+          @click="openRegistrationStatus"
+        >
+          查看申请状态并重新提交
+        </button>
 
         <button
           type="submit"
@@ -205,13 +252,19 @@ async function submit(): Promise<void> {
         </button>
       </form>
 
-      <p class="auth-switch">
+      <p v-if="!registrationComplete" class="auth-switch">
         {{ isRegister ? "已经有账号？" : "还没有账号？" }}
         <button
           type="button"
           @click="setMode(isRegister ? 'login' : 'register')"
         >
           {{ isRegister ? "直接登录" : "立即注册" }}
+        </button>
+      </p>
+      <p v-else class="auth-switch">
+        已提交申请？
+        <button type="button" @click="openRegistrationStatus">
+          查看审批状态
         </button>
       </p>
     </section>

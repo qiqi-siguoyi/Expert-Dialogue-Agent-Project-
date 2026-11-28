@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import decode_session, session_redis_key
 from app.models import User
+from app.services.auth import ensure_account_active
 
 
 async def current_user(
@@ -26,19 +27,6 @@ async def current_user(
     user = await session.get(User, claims.user_id)
     if user is None:
         raise HTTPException(status_code=401, detail="用户不存在")
-    if user.status != "active":
-        code = {
-            "pending": "registration_pending",
-            "rejected": "registration_rejected",
-            "disabled": "account_disabled",
-        }.get(user.status, "account_unavailable")
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "code": code,
-                "status": user.status,
-                "reason": user.status_reason,
-            },
-        )
+    ensure_account_active(user)
     request.state.session_id = claims.session_id
     return user

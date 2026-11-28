@@ -41,10 +41,10 @@ export const useAuthStore = defineStore("auth", () => {
     email: string,
     displayName: string,
     password: string,
-  ): Promise<void> {
+  ): Promise<User> {
     loading.value = true;
     try {
-      user.value = await apiRequest<User>("/api/auth/register", {
+      return await apiRequest<User>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({
           email,
@@ -52,7 +52,6 @@ export const useAuthStore = defineStore("auth", () => {
           password,
         }),
       });
-      initialized.value = true;
     } finally {
       loading.value = false;
     }

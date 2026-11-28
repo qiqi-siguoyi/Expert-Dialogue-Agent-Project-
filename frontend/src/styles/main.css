@@ -280,6 +280,48 @@ a:focus-visible {
   line-height: 1.5;
 }
 
+.form-success {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.form-success p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+
+.text-button:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.registration-back {
+  justify-self: start;
+  margin-bottom: 4px;
+}
+
 .primary-button,
 .secondary-button {
   display: inline-flex;

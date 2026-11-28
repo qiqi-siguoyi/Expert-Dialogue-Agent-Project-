@@ -5,8 +5,19 @@ from app.api.deps import current_user
 from app.core.database import get_db
 from app.core.security import enforce_rate_limit, issue_session, revoke_session
 from app.models import User
-from app.schemas.auth import LoginRequest, RegisterRequest, UserRead
-from app.services.auth import authenticate_user, register_user
+from app.models.base import utcnow
+from app.schemas.auth import (
+    LoginRequest,
+    ReapplyRequest,
+    RegisterRequest,
+    UserRead,
+)
+from app.services.auth import (
+    authenticate_user,
+    ensure_account_active,
+    reapply_user,
+    register_user,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -41,7 +52,6 @@ def _set_session_cookie(
 async def register(
     payload: RegisterRequest,
     request: Request,
-    response: Response,
     session: AsyncSession = Depends(get_db),
 ) -> User:
     await enforce_rate_limit(
@@ -50,19 +60,12 @@ async def register(
         limit=10,
         window_seconds=60,
     )
-    user = await register_user(
+    return await register_user(
         session,
         email=str(payload.email),
         display_name=payload.display_name,
         password=payload.password,
     )
-    token, _ = await issue_session(
-        request.app.state.redis,
-        user.id,
-        request.app.state.settings,
-    )
-    _set_session_cookie(response, request, token)
-    return user
 
 
 @router.post("/login", response_model=UserRead)
@@ -83,6 +86,10 @@ async def login(
         email=str(payload.email),
         password=payload.password,
     )
+    ensure_account_active(user)
+    user.last_login_at = utcnow()
+    await session.commit()
+    await session.refresh(user)
     token, _ = await issue_session(
         request.app.state.redis,
         user.id,
@@ -90,6 +97,27 @@ async def login(
     )
     _set_session_cookie(response, request, token)
     return user
+
+
+@router.post("/reapply", response_model=UserRead)
+async def reapply(
+    payload: ReapplyRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+) -> User:
+    await enforce_rate_limit(
+        request.app.state.redis,
+        _client_rate_key(request, "reapply"),
+        limit=10,
+        window_seconds=60,
+    )
+    return await reapply_user(
+        session,
+        email=str(payload.email),
+        current_password=payload.current_password,
+        display_name=payload.display_name,
+        new_password=payload.new_password,
+    )
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
