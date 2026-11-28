@@ -4,7 +4,14 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Agent, AgentAssignment, DEFAULT_AGENT_ID, User
+from app.models import (
+    Agent,
+    AgentAssignment,
+    AgentTool,
+    BuiltinTool,
+    DEFAULT_AGENT_ID,
+    User,
+)
 
 
 async def ensure_default_agent(session: AsyncSession) -> Agent:
@@ -21,6 +28,45 @@ async def ensure_default_agent(session: AsyncSession) -> Agent:
         session.add(agent)
         await session.flush()
     return agent
+
+
+async def ensure_default_resources(session: AsyncSession) -> None:
+    agent = await ensure_default_agent(session)
+    tool = await session.scalar(
+        select(BuiltinTool).where(
+            BuiltinTool.identifier == "document_search"
+        )
+    )
+    if tool is None:
+        tool = BuiltinTool(
+            identifier="document_search",
+            display_name="文档检索",
+            description="检索当前会话中已索引的附件片段。",
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string"},
+                    "top_k": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6,
+                    },
+                },
+                "required": ["query"],
+            },
+            is_enabled=True,
+        )
+        session.add(tool)
+        await session.flush()
+    binding = await session.scalar(
+        select(AgentTool.id).where(
+            AgentTool.agent_id == agent.id,
+            AgentTool.tool_id == tool.id,
+        )
+    )
+    if binding is None:
+        session.add(AgentTool(agent_id=agent.id, tool_id=tool.id))
+        await session.flush()
 
 
 async def require_agent_access(

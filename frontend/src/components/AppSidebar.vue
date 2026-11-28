@@ -23,8 +23,10 @@ import {
   groupConversations,
   useChatStore,
 } from "../stores/chat";
+import { useAgentStore } from "../stores/agents";
 import type { Conversation } from "../types/api";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import AgentSelector from "./AgentSelector.vue";
 import ConversationItem from "./ConversationItem.vue";
 import UserMenu from "./UserMenu.vue";
 
@@ -40,6 +42,7 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const chat = useChatStore();
+const agents = useAgentStore();
 const sidebar = ref<HTMLElement | null>(null);
 const closeButton = ref<HTMLButtonElement | null>(null);
 const deleteTarget = ref<Conversation | null>(null);
@@ -95,7 +98,11 @@ watch(
 );
 
 async function createConversation(): Promise<void> {
-  const conversation = await chat.createConversation();
+  const conversation = await chat.createConversation(
+    undefined,
+    agents.selected?.kind === "expert" ? agents.selected.id : undefined,
+  );
+  agents.reset();
   emit("created", conversation.id);
   emit("close");
   await router.push(`/c/${conversation.id}`);
@@ -150,6 +157,7 @@ function openSettings(): void {
 onMounted(() => {
   document.addEventListener("keydown", onKeydown);
   if (!chat.conversations.length) void chat.loadConversations();
+  if (!agents.items.length) void agents.load();
 });
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", onKeydown);
@@ -210,6 +218,8 @@ onBeforeUnmount(() => {
       <Plus :size="18" />
       <span>新建对话</span>
     </button>
+
+    <AgentSelector v-if="!collapsed" />
 
     <label class="sidebar-search">
       <Search :size="17" aria-hidden="true" />

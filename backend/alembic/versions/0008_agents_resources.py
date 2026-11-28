@@ -243,6 +243,62 @@ def upgrade() -> None:
             }
         ],
     )
+    tool_id = uuid.uuid4()
+    op.bulk_insert(
+        sa.table(
+            "builtin_tools",
+            sa.column("id", sa.Uuid()),
+            sa.column("identifier", sa.String()),
+            sa.column("display_name", sa.String()),
+            sa.column("description", sa.Text()),
+            sa.column("input_schema", sa.JSON()),
+            sa.column("is_enabled", sa.Boolean()),
+            sa.column("created_at", sa.DateTime()),
+            sa.column("updated_at", sa.DateTime()),
+        ),
+        [
+            {
+                "id": tool_id,
+                "identifier": "document_search",
+                "display_name": "文档检索",
+                "description": "检索当前会话中已索引的附件片段。",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string"},
+                        "top_k": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 6,
+                        },
+                    },
+                    "required": ["query"],
+                },
+                "is_enabled": True,
+                "created_at": now,
+                "updated_at": now,
+            }
+        ],
+    )
+    op.bulk_insert(
+        sa.table(
+            "agent_tools",
+            sa.column("id", sa.Uuid()),
+            sa.column("agent_id", sa.Uuid()),
+            sa.column("tool_id", sa.Uuid()),
+            sa.column("created_at", sa.DateTime()),
+            sa.column("updated_at", sa.DateTime()),
+        ),
+        [
+            {
+                "id": uuid.uuid4(),
+                "agent_id": DEFAULT_AGENT_ID,
+                "tool_id": tool_id,
+                "created_at": now,
+                "updated_at": now,
+            }
+        ],
+    )
     op.add_column("conversations", sa.Column("agent_id", sa.Uuid(), nullable=True))
     op.execute(
         sa.text("UPDATE conversations SET agent_id = :agent_id").bindparams(

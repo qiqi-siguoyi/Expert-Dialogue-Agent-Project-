@@ -11,9 +11,11 @@ import SceneryBackdrop from "../components/SceneryBackdrop.vue";
 import SettingsDialog from "../components/SettingsDialog.vue";
 import WelcomeScreen from "../components/WelcomeScreen.vue";
 import { useAuthStore } from "../stores/auth";
+import { useAgentStore } from "../stores/agents";
 import { useChatStore } from "../stores/chat";
 
 const auth = useAuthStore();
+const agents = useAgentStore();
 const chat = useChatStore();
 const route = useRoute();
 const router = useRouter();
@@ -65,11 +67,17 @@ watch(
 );
 
 async function startSuggestion(prompt: string): Promise<void> {
-  await chat.sendMessage(prompt);
+  await chat.sendMessage(
+    prompt,
+    agents.selected?.kind === "expert" ? agents.selected.id : undefined,
+  );
 }
 
 async function sendMessage(content: string): Promise<void> {
-  await chat.sendMessage(content);
+  await chat.sendMessage(
+    content,
+    agents.selected?.kind === "expert" ? agents.selected.id : undefined,
+  );
 }
 
 async function attachFile(file: File): Promise<void> {

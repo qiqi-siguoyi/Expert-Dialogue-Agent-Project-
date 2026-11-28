@@ -158,12 +158,16 @@ export const useChatStore = defineStore("chat", () => {
 
   async function createConversation(
     title?: string,
+    agentId?: string,
   ): Promise<Conversation> {
+    const body: Record<string, unknown> = {};
+    if (title) body.title = title;
+    if (agentId) body.agent_id = agentId;
     const conversation = await apiRequest<Conversation>(
       "/api/conversations",
       {
         method: "POST",
-        body: JSON.stringify(title ? { title } : {}),
+        body: JSON.stringify(body),
       },
     );
     conversations.value = [
@@ -287,11 +291,14 @@ export const useChatStore = defineStore("chat", () => {
     }
   }
 
-  async function sendMessage(content: string): Promise<void> {
+  async function sendMessage(
+    content: string,
+    agentId?: string,
+  ): Promise<void> {
     const text = content.trim();
     if (!text || isStreaming.value) return;
     if (!current.value) {
-      await createConversation();
+      await createConversation(undefined, agentId);
     }
     const conversation = current.value;
     if (!conversation) return;

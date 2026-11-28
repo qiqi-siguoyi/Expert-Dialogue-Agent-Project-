@@ -122,10 +122,22 @@ export interface UsageEventList {
 export interface Conversation {
   id: string;
   title: string;
+  agent_id: string;
   token_limit: number;
   last_message_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AvailableAgent {
+  id: string;
+  name: string;
+  description: string;
+  kind: "default" | "expert";
+}
+
+export interface AvailableAgentList {
+  items: AvailableAgent[];
 }
 
 export interface ConversationList {
