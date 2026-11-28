@@ -8,7 +8,10 @@ from fastapi.responses import JSONResponse
 from app.api.router import api_router, root_health_router
 from app.core.config import Settings, get_settings
 from app.core.database import create_engine_and_sessionmaker
+from app.core.minio_storage import MinioStorage
 from app.services.model import ChatModel, build_model_client
+from app.services.storage import DocumentQueue, ObjectStorage
+from app.services.task_queue import ArqDocumentQueue
 
 
 def create_app(
@@ -16,6 +19,8 @@ def create_app(
     *,
     redis_client: Any | None = None,
     model_client: ChatModel | None = None,
+    storage: ObjectStorage | None = None,
+    document_queue: DocumentQueue | None = None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
     app_redis = redis_client
@@ -24,6 +29,7 @@ def create_app(
         if model_client is not None
         else build_model_client(app_settings)
     )
+    app_storage = storage if storage is not None else MinioStorage(app_settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -34,6 +40,19 @@ def create_app(
         app.state.engine = engine
         app.state.sessionmaker = sessionmaker
         app.state.model = app_model
+        app.state.storage = app_storage
+        await app.state.storage.ensure_bucket()
+        owned_arq_pool = None
+        if document_queue is not None:
+            app.state.document_queue = document_queue
+        else:
+            from arq import create_pool
+            from arq.connections import RedisSettings
+
+            owned_arq_pool = await create_pool(
+                RedisSettings.from_dsn(app_settings.redis_url)
+            )
+            app.state.document_queue = ArqDocumentQueue(owned_arq_pool)
         if app_redis is not None:
             app.state.redis = app_redis
         else:
@@ -50,6 +69,8 @@ def create_app(
         yield
         if redis_client is None:
             await app.state.redis.aclose()
+        if owned_arq_pool is not None:
+            await owned_arq_pool.aclose()
         await engine.dispose()
 
     app = FastAPI(

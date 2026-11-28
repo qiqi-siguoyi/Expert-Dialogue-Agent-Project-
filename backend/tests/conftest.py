@@ -7,6 +7,7 @@ from fakeredis.aioredis import FakeRedis
 from app.core.config import Settings
 from app.main import create_app
 from app.services.model import MockChatModel
+from tests.fakes import FakeDocumentQueue, FakeObjectStorage
 
 
 @pytest.fixture
@@ -23,10 +24,14 @@ def test_settings(tmp_path) -> Settings:
 @pytest.fixture
 def client(test_settings: Settings) -> Iterator[TestClient]:
     fake_redis = FakeRedis(decode_responses=True)
+    storage = FakeObjectStorage()
+    document_queue = FakeDocumentQueue()
     app = create_app(
         test_settings,
         redis_client=fake_redis,
         model_client=MockChatModel(),
+        storage=storage,
+        document_queue=document_queue,
     )
     with TestClient(app) as test_client:
         yield test_client

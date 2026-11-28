@@ -1,13 +1,13 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import current_user
 from app.core.database import get_db
-from app.models import Conversation, User
+from app.models import Attachment, Conversation, User
 from app.schemas.conversation import (
     ConversationCreate,
     ConversationList,
@@ -100,10 +100,23 @@ async def update_conversation(
 @router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_conversation(
     conversation_id: uuid.UUID,
+    request: Request,
     user: User = Depends(current_user),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
     conversation = await require_conversation(session, conversation_id, user.id)
+    attachments = list(
+        (
+            await session.scalars(
+                select(Attachment).where(
+                    Attachment.conversation_id == conversation.id
+                )
+            )
+        ).all()
+    )
+    for attachment in attachments:
+        await request.app.state.storage.delete(attachment.object_key)
     await session.delete(conversation)
     await session.commit()
+    await request.app.state.redis.delete(f"rag:version:{conversation.id}")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
